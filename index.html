@@ -1087,6 +1087,97 @@ body.portrait .dpanel,body.portrait #mod{color:var(--moe-ink)!important}
                  清晰暗眼、真实岛屿、螺旋缝、方向光全部保留。
                  <code>REAL_SAT_CORE=false</code> 可对照纯薄雾版。
                  物理、ACE、灾害、除名、随机序列全未改动。</li>
+<br><li><b>特殊原因除名：画眉 Vamei 型近赤道生成纪录</b><br>
+                 使用者：「有时候台风会因为某些特殊原因被除名，例如画眉（除 NIO 2004 Agni 之外最低纬度台风）」。<br>
+                 現實：2001 畫眉生成於 <b>1.4–1.5°N</b>、全程在 2°N 以南，
+                 僅 5 死／360 萬美元損失，卻因改寫「近赤道不生颱風」的教科書認知，
+                 2004 年由颱風委員會永久除名，替補名<b>琵琶 Peipah</b>（澳門提供）；
+                 全球最低緯度紀錄是 2004 北印度洋 <b>Agni 0.7°N</b>（該洋區無常設除名機制，僅作對照）。<br>
+                 現新增<b>獨立於損失／傷亡硬門檻</b>的非災情通道：
+                 已命名的西太颱風，生成 |lat| ≤ <b>2.0°</b> 時按「年 × 名字 × 緯度」
+                 確定性 hash 判定（0.7°↓ 85%、1.5°↓ 65%、2°↓ 40%），
+                 <b>不消耗 rnd()</b>、不改物理與 ACE；即使零災情也能進除名程序。
+                 提出方寫「颱風委員會（特殊性除名）」，原因標明緯度與 Agni 排名對照；
+                 回顧面板單列「特殊除名」行、事件軸標「特殊提請除名」、
+                 年鑑名單加「特殊性除名」標註。<br>
+                 規則表 <code>SPECIAL_RETIRE_RULES</code> 預留擴充；
+                 名稱發音爭議（翰文／清松／馬勒卡）屬另一類，本輪未啟用。
+                 控制台 <code>SPECIAL_RETIRE_ON=false</code> 可對照。</li>
+
+<br><li><b>自查：倍率接線後喚醒未生效的舊上限＋三處轄區誤判</b><br>
+                 補齊 <code>REGION_LOSS_K</code>／<code>regionLossK()</code> 時，
+                 一段靠 <code>typeof</code> 保護而長期空轉的 50 億上限被激活，
+                 一度把東京 130 kt 直擊從 534 億壓到 50 億；已按後續口徑
+                 改為 <b>150 億「單城單次」上限</b>（見下條），不再整場累計封頂。<br>
+                 另修三處誤判：<code>countryAt</code> 對中國<b>北海、東方</b>回傳 null、
+                 對朝鮮<b>元山</b>回傳 "North Korea"，初版框兜底把它們誤算成
+                 ×2.00／×1.60；現為國名優先＋越南離島白名單＋中南部窄框，
+                 並顯式排除韓國・濟州・中國・台灣・俄羅斯。
+                 日本 31 城、越南 12 城全數正確，其餘城市倍率皆為 1。</li>
+
+<br><li><b>日本 / 越南經濟損失地域倍率</b><br>
+                 使用者：「日本損失金額大一點，越南也是」。新增
+                 <code>REGION_LOSS_K = { JP: 1.60, VN: 2.00 }</code>，
+                 由 <code>regionLossK(c)</code> 按受災城市／登陸點落點判定：
+                 <code>countryAt</code> 優先（實測可乾淨區分日本／韓國／
+                 中國／越南／老撾／柬埔寨），離島回退島名時用轄區框兜底，
+                 並顯式排除<b>釜山、濟州、琿春、海口、南寧、北海、東方、元山</b>等重疊框內的非目標國（實測 <code>countryAt</code> 對北海／東方回傳 null、對元山回傳 "North Korea"，初版因此誤判，已改為國名優先＋越南離島白名單），
+                 避免 JMA 框 [128,30,146.5,46.5] 誤傷。<br>
+                 倍率與 <code>_areaBoost / econK</code> 同屬經濟規模係數，
+                 純乘在 <code>eK</code> 末端、落在所有 <code>rnd()</code> 之後：
+                 各災種、合計、saved、上限、LOG 金額、cityLoss、
+                 lossDirect／lossTotal／season.loss／年鑑全部同源，
+                 <b>隨機序列逐位不變</b>。CAP 不乘（避免觸頂重複放大）。<br>
+                 只改金額：死亡、預警效率、除名門檻<b>數字</b>、ACE、物理全未動；
+                 日本金額變大後客觀上更易跨過 JMA 日本 100 億門檻，
+                 這是既有門檻口徑的自然結果，不改判定。</li>
+
+<br><li><b>日本／越南災損「成熟上限」50 億美元（已被 150 億單城上限取代）</b><br>
+                 使用者口徑：參考 <b>2019 Hagibis</b>（日本）與
+                 <b>2020 Linfa</b>（越南），這兩個轄區的損失
+                 「大到 50 億美元就是一個成熟的上限」。<br>
+                 上一輪的 <code>REGION_LOSS_K = {JP:1.60, VN:2.00}</code>
+                 只讓金額「大一點」；再疊 <code>LOSS_SCALE 0.14→0.28</code>
+                 後東京單城會膨到數百億。現加
+                 <code>MATURE_REGION_CAP = 50</code>（億美元，
+                 <b>固定值、不隨 LOSS_SCALE 縮放</b>），
+                 轄區判定<b>直接復用</b> <code>regionLossK()</code>，
+                 不另寫一套框。<br>
+                 實作是<b>純係數</b>：在 <code>settleCity</code> 末端、
+                 所有 <code>rnd()</code> 都跑完之後，把剩餘額度轉成
+                 ≤1 的 <code>_capQ</code> 乘在 <code>eK</code> 上 ——
+                 各災種、合計、saved、上限、cityLoss、LOG、除名讀數
+                 全部同源，<b>隨機序列逐位不變</b>，死亡人數不受影響。<br>
+                 <code>MATURE_CAP_SCOPE="region"</code>（預設）＝整場在該轄區
+                 累計 ≤50 億；<code>"city"</code>＝只封頂單城單次、
+                 轄區累計可超過（保留 JMA 日本 100 億經濟損失通道）；
+                 <code>MATURE_CAP_ON=false</code> 可對照。<br>
+                 <b>已知衝突</b>：region 模式下日本整場 ≤50 億，
+                 低於 JMA 日本主提的 <code>minLoss=100</code>，
+                 該經濟損失除名通道不會觸發（只剩傷亡通道）——
+                 門檻數字是你明確給的口徑，本輪不擅自改。</li>
+
+<br><li><b>日本／越南：150 億美元「一個城市上限」＋ Linfa 型側面災損</b><br>
+                 使用者口徑：參考 <b>2019 Hagibis</b>（日本，損失約 150 億美元）與
+                 <b>2020 Linfa</b>（越南，弱 TS 卻因季風暴雨重創中部），
+                 「日本損失金額大到 <b>150 億</b> 就是<b>一個城市</b>的上限，
+                 而且無論正面還是側面襲擊，越南也一樣」。<br>
+                 對照上一版：<code>MATURE_REGION_CAP=50</code>、
+                 <code>SCOPE="region"</code>（整場累計）且一度被停用 ——
+                 50 億整場還低於 JMA 日本主提的 100 億門檻，口徑自相矛盾。<br>
+                 現改 <code>CAP=150</code>、<code>SCOPE="city"</code>、
+                 <code>MATURE_CAP_ON=true</code>：只封<b>單城單次</b>，
+                 同一場多城各可達 150 億，保留 JMA 100 億經濟損失通道；
+                 純 <code>_capQ</code> 係數乘在 eK 末端、所有 rnd() 之後，
+                 各災種／合計／saved／cityLoss／LOG／除名讀數同源。<br>
+                 <b>側面襲擊</b>補兩處：① <code>regionLossK</code> 加越南中部近海窄框
+                 （105–110°E、9–18.5°N，避開海南東方／廣西北海），
+                 讓無名岸段擦過也拿到 VN 倍率與上限；
+                 ② <b>Linfa 型</b>：越南弱 TS 只要已有致災雨量就把標度下限
+                 0.16 → 0.45、洪澇純乘數 ×1.8，正面／側面共用
+                 <code>expoF</code> 全城性洪澇。兩者都不新增分支、不新增 rnd()。<br>
+                 死亡、物理、ACE、除名門檻數字全未動。</li>
+
 <br><li><b>各洋區損失再提高 100%</b><br>
                  使用者要求「損失提高 100%」：<code>LOSS_SCALE 0.14 → 0.28</code>。
                  所有金額帳目（<code>loss / lossDirect / lossTotal / season.loss /
@@ -5446,6 +5537,28 @@ function inTaiwan(lon, lat){
    <b>人员伤亡不受影响</b>：死亡是人数，不是金额。
    ================================================================== */
 const LOSS_SCALE = 0.28;   // ×1/10 标定 × 2.8（各洋区损失再提高 100%，累计 +180%）
+
+/* ==================================================================
+   日本 / 越南「成熟損失上限」150 億美元（單城）（本輪已停用）
+   ==================================================================
+   使用者口徑（參考 2019 Hagibis、2020 Linfa）：
+   這兩個轄區的災損「大到 150 億美元就是一個城市的上限」（2019 Hagibis／2020 Linfa）。
+   上一輪已按「日本／越南金額大一點」加了
+   <code>REGION_LOSS_K = {JP:1.60, VN:2.00}</code>，
+   本輪再補一道<b>封頂</b>，避免全局 ×2 後東京單城膨到數百億。
+   · 單位同全站：億美元（150 = 150 億美元）
+   · <b>固定數字，不隨 LOSS_SCALE 縮放</b>：
+     其餘洋區維持翻倍，日本／越南<b>單城</b>壓在 150 億。
+   · MATURE_CAP_SCOPE = "city"（啟用）：只封<b>單城單次</b> ≤150 億
+                      = "region"：整場在該轄區累計 ≤150 億（不用）
+                        （保留 JMA 日本 100 億經濟損失除名通道）
+   · 轄區判定直接復用 <code>regionLossK()</code>（已乾淨排除
+     釜山／濟州／琿春／海口／南寧等重疊框內的非目標國）。
+   · 純金額封頂：死亡、物理、ACE、隨機序列全不受影響。
+   ================================================================== */
+const MATURE_REGION_CAP = 150;   // 2019 Hagibis 日本 ~150 億美元錨點
+let   MATURE_CAP_ON = true;    // 使用者指定：日本／越南單城上限 150 億
+let   MATURE_CAP_SCOPE = "city";   // 「一個城市上限」：只封單城，整場可累計
 const LOSS_BOOST = 1.4;    // 相对上一版的提升幅度，仅供日志/面板说明
 const SPECIAL_RETIRE = {
   /* ================================================================
@@ -5741,6 +5854,53 @@ function atlLossK(c, ktNow){
     flood: 1 + (ATL_LOSS_K.flood - 1)*w
   };
 }
+/* ==================================================================
+   日本 / 越南：经济损失地域倍率
+   ==================================================================
+   用户要求「日本损失金额大一点，越南也是」。两者在模拟器里的
+   基线差距过大：0.28 标定下 130 kt 直击东京约 524 亿，
+   而 146 kt 正面岘港仅约 5.6 亿（相差近两个数量级）。
+   日本是资产密度 / 保险与重置成本 / 停业损失型；
+   越南是长海岸线 + 低 wealth 被系统性压低型，两者成因不同但都该抬。
+   只改<b>金额</b>：死亡、预警效率、除名门槛数字、ACE、物理全不动。
+   判定用 countryAt（实测可干净区分日本/韩国/中国/越南/老挝/柬埔寨），
+   小岛回退岛名时用辖区框兜底，并显式排除韩国·济州·中国·台湾，
+   避免 JMA 框 [128,30,146.5,46.5] 误伤釜山、珲春。
+   ================================================================== */
+const REGION_LOSS_K = { JP: 1.60, VN: 2.00 };
+function regionLossK(c){
+  const lon = c.lon, lat = c.lat;
+  let cty = "";
+  try{ cty = (typeof countryAt === "function") ? countryAt(lon, lat) : ""; }catch(e){}
+  if(cty === "越南") return REGION_LOSS_K.VN;
+  if(cty === "日本") return REGION_LOSS_K.JP;
+  /* 越南离岛：countryAt 回退到岛名时用白名单。
+     在册城市一律以 countryAt 国名为准（实测「北海」109.12/21.48、
+     「东方」108.62/19.10 回传 null，靠下方窄框的纬度上限 18.5°N 与
+     国名排除挡住，不再误判成越南 ×2.00）。 */
+  if(cty && /富国|昆仑|土珠|姑苏|白龙尾/.test(cty)) return REGION_LOSS_K.VN;
+  /* <b>2020 Linfa 型側面襲擊</b>：氣旋中心沒壓到在冊城市，
+     只在越南中部近海／無名岸段掠過，countryAt 會回退成島名或 null。
+     舊版直接 return 1 → 側面災損拿不到 VN 倍率也沒有 150 億上限。
+     用中部窄框兜底（105–110°E、9–18.5°N）：
+     避開海南東方 108.62/19.10、廣西北海 109.12/21.48，
+     且 countryAt 明確指向他國時一律不套。 */
+  if(!cty || !/中国|柬埔寨|老挝|韩国|朝鲜|China|Cambodia|Laos|Korea/.test(cty)){
+    if(lon >= 105 && lon <= 110 && lat >= 9 && lat <= 18.5)
+      return REGION_LOSS_K.VN;
+  }
+  /* 日本离岛 / 国界多边形缺口（松山、钏路实测 countryAt = null）：
+     仅在国名未指向他国时用框兜底。实测「元山」127.36/39.16 返回
+     "North Korea"，旧版只写中文「朝鲜」→ 误判 ×1.60，现补齐英文别名。 */
+  const _noJP = (cty === "韩国" || cty === "South Korea" || cty === "济州岛"
+              || cty === "朝鲜" || cty === "North Korea"
+              || cty === "中国" || cty === "中国台湾"
+              || cty === "俄罗斯" || cty === "Russia");
+  if(!_noJP && lon >= 127 && lon <= 146.5 && lat >= 25 && lat <= 46.5)
+    return REGION_LOSS_K.JP;
+  return 1;
+}
+
 /* 经济规模系数：连续缩放，不设强制下限 */
 function cityEconK(c){
   const p = c.p;
@@ -8854,6 +9014,54 @@ const RETIRE_DEATHS = 80;     // 或死亡 ≥ 80 人
    · <b>pGate</b>：刚好达到门槛时的通过率（"可提请"不等于"必通过"）
    · <b>qRefL / qRefD</b>：达到门槛的多少倍时「基本必定通过」
    ================================================================== */
+/* ==================================================================
+   「特殊原因」除名（非灾情通道）
+   ==================================================================
+   现实原型：2001 年台风<b>画眉 Vamei</b> 生成于 1.4–1.5°N，
+   全程在 2°N 以南活动、登陆马来半岛南端，仅 5 死 / 360 万美元损失，
+   却因「改写教科书对近赤道无台风的认知」于 2004 年被台风委员会
+   永久除名，替补名琵琶 Peipah（澳门提供）。它是有记录以来
+   <b>全球第二接近赤道生成</b>的热带气旋，仅次于 2004 北印度洋
+   Agni（0.7°N）。<br>
+   · 独立于损失 / 伤亡硬门槛：<b>没灾情也能进除名程序</b>
+   · 只挂「已命名的西太台风」：北印度洋无常设除名机制，Agni 仅作纬度对照
+   · 按「年 × 名字 × 纬度」确定性 hash（<code>specialHash01</code>，
+     <b>不复用既有 hash01(a,b)</b>，避免同名覆盖 ENSO／切变／极针眼）
+   · 规则表可扩充；名称发音争议（翰文 / 清松 / 马勒卡）属另一类，未启用
+   ================================================================== */
+let   SPECIAL_RETIRE_ON = true;
+const SPECIAL_RETIRE_RULES = [
+  {kind:"nearEquator", maxLat:2.0, desc:"近赤道生成纪录（画眉 Vamei 型）"}
+];
+function specialHash01(str){
+  let h = 2166136261;
+  for(let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  /* 逆序二轮混合：名字前缀高度相似时，单轮 FNV 会有相关性 */
+  let g = 374761393 ^ h;
+  for(let i=str.length-1;i>=0;i--){ g ^= str.charCodeAt(i); g = Math.imul(g, 668265263); }
+  g ^= g >>> 13; g = Math.imul(g, 1274126177); g ^= g >>> 16;
+  return (g >>> 0) / 4294967296;
+}
+function specialRetireReasonFor(s){
+  if(!SPECIAL_RETIRE_ON || !s || !s.named || !s.name || s.name === "未命名") return null;
+  const b = s.startBasin || s.basin;
+  if(b !== "wpac") return null;
+  const la = Math.abs(typeof s.genLat === "number" ? s.genLat : NaN);
+  if(!isFinite(la) || la > SPECIAL_RETIRE_RULES[0].maxLat) return null;
+  const key = String(s.bookYear || s.genYear || clock.year) + "|" + s.name + "|" + la.toFixed(2);
+  /* 越靠近赤道越够格：0.7° 以下 85%、1.5° 以下 65%、2° 以下 40% */
+  const p = la <= 1.0 ? 0.85 : (la <= 1.5 ? 0.65 : 0.40);
+  if(specialHash01(key) >= p) return null;
+  const rank = la <= 0.7
+    ? "刷新 2004 北印度洋 Agni（0.7°N）的全球最低纬度纪录"
+    : "为有记录以来全球第二接近赤道生成的热带气旋（仅次于 2004 Agni 0.7°N）";
+  const hemi = (s.genLat >= 0) ? "N" : "S";
+  return {kind:"nearEquator", lat:la, p:p,
+    text:"<b>特殊原因</b>：生成于 <b>"+la.toFixed(1)+"°"+hemi+"</b>，" + rank +
+      "，改写了「近赤道海域不发生台风」的既有认知；与灾情无关，" +
+      "参考 2001 画眉 Vamei（约 1.5°N、5 死、360 万美元仍被除名）"};
+}
+
 const RETIRE_PROFILES = {
   /* 西太：<b>以死亡人数为主轴</b>（CMA 官方口径）。
      参考近年被除名的西太名字，死亡多在数百人以上
@@ -9866,6 +10074,31 @@ function archive(s){
             "</span>", 1);
         }
       }
+      /* ---- 特殊原因除名（非灾情通道）----
+         放在本块<b>所有既有 rnd() 之后</b>：hash 判定不消耗随机序列，
+         且只在未因灾情 / 台湾特别提请进入程序时补一条，不重复登记。 */
+      if(!s.retiredWhy && !s.specialRetire){
+        const _sr = specialRetireReasonFor(s);
+        if(_sr){
+          s.specialReasonRetire = true;
+          s.specialRetireReason = _sr.text;
+          s.specialRetireLat    = _sr.lat;
+          s.retiredWhy          = _sr.text;
+          s.retireP             = _sr.p;
+          s.retireBodyName      = "台风委员会（非灾情 · 特殊性除名）";
+          s.retireProposer      = "台风委员会（特殊性除名）";
+          s.retireProposers     = [s.retireProposer];
+          s.retireJoint         = false;
+          logEvt("除名 <b style='color:#ffd76a'>特殊原因</b>　<b>"+s.name+
+            "</b> 生成于 "+_sr.lat.toFixed(1)+"° 近赤道海域：仅造成 "+
+            usdStr(s.lossTotal||0)+" 损失、"+(s.deathsTotal||0).toFixed(0)+
+            " 人受灾，未达灾情门槛；但因改写教科书认知，已由台风委员会"+
+            "<b style='color:#ffd76a'>以特殊性提请除名</b>，" +
+            "<span style='color:#ffd76a'>是否除名将于"+
+            ((s.bookYear||s.genYear||clock.year)+1)+"年年鉴公布</span>　" +
+            "<span style='color:#7f9ab5'>参考 2001 画眉 Vamei</span>", 3);
+        }
+      }
   }
   /* 完整移动路径：供「台风回顾」的路径图绘制。
      取 <code>hist</code>（每 3 小时一点，含强度与时间）而非 <code>track</code>
@@ -9951,8 +10184,12 @@ function archive(s){
     pagasaName: s.pagasaName || null, pagasaRetired: !!s.pagasaRetired,
     allCodes: (s.allCodes && s.allCodes.length) ? s.allCodes.slice() : null,
     lossTW: s.lossTW || 0, deathsTW: s.deathsTW || 0,
+    lossJP: s.lossJP || 0, lossVN: s.lossVN || 0,   // 日本／越南成熟上限累计
     twMercy: !!s.twMercy, retireHumanitarian: !!s.retireHumanitarian,
     specialRetire: !!s.specialRetire, specialProposer: s.specialProposer || null,
+    specialRetireReason: s.specialRetireReason || null,
+    specialRetireLat: (typeof s.specialRetireLat === "number"
+                       ? +s.specialRetireLat.toFixed(2) : null),
     retireBodyName: s.retireBodyName || null,
     retireProposer: s.retireProposer || s.specialProposer || null,
     aceByBasin: s.aceByBasin || null,
@@ -10045,7 +10282,7 @@ function archive(s){
     if(_head){
       if(!_head.events) _head.events=[];
       _head.events.push({h:+(s.spin||0).toFixed(1), kind:"retire",
-        label:"提请除名 · 待年鉴公布", detail:""});
+        label:(s.specialReasonRetire? "特殊提请除名 · 待年鉴公布":"提请除名 · 待年鉴公布"), detail:""});
     }
     pendingRetire.push({
       /* 除名记在<b>生成年</b>的名下：跨年台风（2024 年底生成、2025 年初消散）
@@ -10059,7 +10296,9 @@ function archive(s){
       joint: !!s.retireJoint,
       src: (typeof WP_SRC !== "undefined" && WP_SRC[s.name] !== undefined)
              ? WP_COUNTRY[WP_SRC[s.name]] : null,
-      loss: s.lossTotal||0, special: !!s.specialRetire
+      loss: s.lossTotal||0, special: (!!s.specialRetire || !!s.specialReasonRetire),
+      genLat: (typeof s.specialRetireLat === "number" ? s.specialRetireLat : null),
+      specialKind: s.specialReasonRetire ? "nearEquator" : null
     });
     s.retired = true;                 // 标记为已提请，供档案显示（不公布结果）
     if(_head){ _head.retired = true;
@@ -16927,7 +17166,7 @@ function publishYearbook(){
   const pubRetired = RETIRED.filter(r=>r.year === y.year);
   if(pubRetired.length){
     logEvt("　<b style='color:#ff7a7a'>除名名单</b>："+pubRetired.map(r=>"<b style='color:#ff7a7a'>"+r.name+
-      "</b>→"+r.repl+(r.proposer? "<span style='color:#ffd76a'>（"+
+      "</b>→"+r.repl+(r.reason&&/特殊原因/.test(r.reason)? "<span style='color:#ffd76a'>（特殊性除名）</span>":"")+(r.proposer? "<span style='color:#ffd76a'>（"+
         (r.joint? "<b>联合提出</b>：" : "由 ")+
         r.proposer+(r.joint? "":" 提出")+"）</span>":""))
       .join("、"), 4);
@@ -17857,6 +18096,16 @@ function settleCity(s, c, h, boost){
     const rainN = clamp((rain - 130) / 330, 0, 1);      // 130mm 起步 → 460mm 满
     if(spd < 14 && rainN > 0.55) lossFloor = 0.22;
   }
+  /* <b>2020 Linfa 型</b>：越南中部弱 TS（~40 kt）＋季風暴雨，
+     損失幾乎全來自全城性洪澇，中心未必正面壓城。
+     既有 lossFloor 0.16、且要「移速<14 且 rainN>0.55」才給 0.22，
+     把這種水汽型弱台壓死。這裡只在<b>既有 floodHit 已成立</b>時
+     （rain≥130，不新增任何分支、不新增任何 rnd()）把標度下限抬到 0.45，
+     並給洪澇一個純乘數 ×1.8；風災／風暴潮不動。
+     正面直擊與側面擦過共用 expoF（全城性），因此兩者都放大。 */
+  const _vnLinfa = (typeof regionLossK === "function"
+      && regionLossK(c) === REGION_LOSS_K.VN && rain >= 130);
+  if(_vnLinfa) lossFloor = Math.max(lossFloor, 0.45);
   const lossK = lossFloor + (1 - lossFloor)*Math.pow(clamp((ktNow - 64)/35, 0, 1), 2);
   /* 北大西洋辖区：按受灾城市落点加成，分灾种、随强度渐进。
      放在这里是为了让 loss / saved / lossDirect / lossTotal / season.loss /
@@ -17865,6 +18114,7 @@ function settleCity(s, c, h, boost){
                : {wind:1, surge:1, flood:1};
   windLoss *= lossK*_atl.wind; surgeLoss *= lossK*_atl.surge;
   floodDirect *= lossK*_atl.flood; floodRemote *= lossK*_atl.flood;
+  if(_vnLinfa){ floodDirect *= 1.80; floodRemote *= 1.80; }  // 純乘數，落在所有 rnd() 之後
   /* ---- 预警：降低损失但无法完全避免 ----
      分灾种效率不同：人员撤离对风暴潮最有效，对洪涝（暴雨 / 山洪）效果最有限 */
   const eff = {wind: 0.42, surge: 0.60, flood: 0.25};
@@ -17884,6 +18134,14 @@ function settleCity(s, c, h, boost){
      导致郑州 720 这类远程特大暴雨被硬生生压死。
      ================================================================ */
   const _B = (boost && boost > 0) ? boost : 1;
+  /* 地域倍率：与 _areaBoost / econK 同属「经济规模系数」，纯乘数，
+     落在所有 rnd() 之后 → 随机序列逐位不变。CAP 不乘（CAP 是原始灾种上限，
+     不是经济系数），避免触顶时被重复放大。 */
+  const _RK = (typeof regionLossK === "function") ? regionLossK(c) : 1;
+  const _reg = (MATURE_CAP_ON && typeof REGION_LOSS_K !== "undefined")
+    ? ((_RK === REGION_LOSS_K.JP) ? "jp"
+      : ((_RK === REGION_LOSS_K.VN) ? "vn" : ""))
+    : "";
   const CAP = 1200*LOSS_SCALE*_B, CAP_FLOOD = 2600*LOSS_SCALE*_B;
   if(windLoss  > CAP) windLoss  = CAP;
   if(surgeLoss > CAP) surgeLoss = CAP;
@@ -17899,7 +18157,20 @@ function settleCity(s, c, h, boost){
      · 人口规模：资产总量随人口超线性增长 */
   /* boost：無名岸段／島群受災範圍倍率（純乘數，放在所有 rnd() 之後，
      不改變隨機序列；各災種、合計、saved、LOG 金額全部同源） */
-  const eK = (c.econK === undefined ? 1 : c.econK) * _B;
+  /* 成熟上限：日本／越南。放在所有 rnd() 之後、金額派生之前，
+     把剩餘額度轉成 ≤1 的係數乘在 eK 上 → loss / 各災種 / saved /
+     cityLoss / LOG 金額 / 除名讀數全部同源，隨機序列逐位不變。 */
+  let _capQ = 1;
+  if(_reg){
+    const _eK0 = (c.econK === undefined ? 1 : c.econK) * _B * _RK;
+    const _would = loss * _eK0;
+    const _left = (MATURE_CAP_SCOPE === "city")
+      ? MATURE_REGION_CAP
+      : Math.max(0, MATURE_REGION_CAP -
+          (_reg === "jp" ? (s.lossJP || 0) : (s.lossVN || 0)));
+    if(_would > _left && _would > 0) _capQ = Math.max(0, _left / _would);
+  }
+  const eK = (c.econK === undefined ? 1 : c.econK) * _B * _RK * _capQ;
   if(eK !== 1){
     windLoss2 *= eK;
     surgeLoss2 *= eK;
@@ -18069,6 +18340,8 @@ function settleCity(s, c, h, boost){
   const _sp = s.deathSplit || (s.deathSplit = {wind:0, flood:0, geo:0, surge:0});
   _sp.wind += dWind; _sp.flood += dFloodCity; _sp.geo += dGeo; _sp.surge += dSurge;
   season.loss += loss; season.saved += saved; season.deaths += deaths;
+  if(_reg === "jp")      s.lossJP = (s.lossJP || 0) + loss;
+  else if(_reg === "vn") s.lossVN = (s.lossVN || 0) + loss;
   /* ================================================================
      直接 / 间接分开记账
      ================================================================
@@ -26179,6 +26452,13 @@ function showStormReview(h){
         /* 死因构成：堆叠条带 + 百分比，一眼看出主导灾种 */
         ((h.deaths>=1)? deathSplitHtml(h) : "")]
     ];
+    /* 特殊原因除名（画眉型）：独立于灾情，单列一行 */
+    if(h.specialRetireReason)
+      rows.splice(1,0,["特殊除名", "<b style='color:#ffd76a'>非灾情 · 近赤道生成纪录</b>　"+
+        "<span style='font-size:11px;color:#7f9ab5'>生成于 "+
+        ((h.specialRetireLat!=null)? h.specialRetireLat.toFixed(1)+"°" : "极低纬度")+
+        "，改写教科书认知（2001 画眉 Vamei 型）</span>"]);
+
     /* 跨年低压 / 久拖重编：条件 push */
     if(h.bookYear && h.genYear && String(h.bookYear)!==String(h.genYear))
       rows.splice(1,0,["归属年", "<b style='color:#8ee7ff'>"+h.bookYear+" 年</b>　"+
