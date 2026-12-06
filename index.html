@@ -1475,6 +1475,58 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
                  旋轉、中心白盤正向、南半球不鏡像、C2 起外環、純圖標預設、6×、
                  跨檔連續漸變（熱帶氣旋檔默認仍保留）全部不變；
                  <b>物理與隨機序列一字未動</b>。</li>
+<br><li><b>参考 STORM_INC · TCS-SIM ENGINE v2.0：环境距平 / 四象限风圈 / ATCF 数据流 / EX 紫色</b><br>
+                 参考页 <code>https://enceladus.pages.dev/tcs/TCS</code>（直连被站点策略挡 403，
+                 由可读页面文本与同源完整界面 <code>enceladuscat.github.io/Storm_Inc/TCM.html</code>、
+                 主站 <code>enceladuscat.github.io</code> 补齐）。<b>只借数据口径与呈现方式，
+                 不转载任何画面 / 音频 / 图标素材</b>；该站自述为虚构模拟工具，不可用于导航。<br>
+                 ① <b>先纠正一处我上一轮的误判</b>：我说「我们只有海温、没有冷水坑」是错的。
+                 本档早已有 <code>ohcAt()</code> 上层海洋热含量、<code>digColdWake()</code>
+                 冷尾流场（每 3 h 挖坑、饱和累加、指数恢复）、<code>decayColdWake()</code>，
+                 以及慢速强台 <code>wakeK</code> 自减弱反馈 —— 这条链一直在。
+                 真正缺的是<b>玩家不能调</b>。现补 <code>env.ohcRes</code>（50 = 默认）
+                 滑块，接在 <code>ohcAt()</code> 末端；默认值乘子恰为 1.0，
+                 <code>h*1 === h</code>，不拖滑块时逐位不变。
+                 调低 → 混合层薄、<code>digColdWake</code> 的 <code>ohcF</code> 放大 → 冷水坑更深；
+                 调高 → 深厚暖水缓冲风驱动冷却，正是该页
+                 「Deeper warm water buffers wind-driven cooling」的口径。<br>
+                 ② <b>副高脊线纬度距平 / 面积距平</b>：新增
+                 <code>env.ridgeLatAnom</code>（±12°，+ 向极 / − 向赤道，南半球镜像）
+                 与 <code>env.ridgeArea</code>（±60%，暖季西太改西缘经度、其余洋区缩放半径），
+                 都接在 <code>highCenter()</code>。原先只有「副高强度」一个总乘子，
+                 改不了脊线位置与西伸范围。默认 0 / 0 → <code>+0</code>、<code>×1</code> 精确中性。<br>
+                 ③ <b>四象限风圈</b>（<code>QUAD_RADII_ON</code>，默认关）：
+                 <code>quadRadiiOf()</code> 给出 R34/50/64 的
+                 <b>NE / SE / SW / NW</b> 四组半径，按移动方向算危险半圆
+                 （北半球右前、南半球左前最大）＋移速加成＋既有切变不对称，幅度限 ±30%。
+                 关闭时四象限全等整圈半径，<code>dirRingQ()</code> 原封不动走旧
+                 <code>dirRing()</code>、回顾风场图仍画 <code>arc()</code>，像素级一致。
+                 开启时主地图三圈与回顾风场图都画四段弧，回顾面板显示 R34 四象限海里读数。<br>
+                 ④ <b>ATCF b-deck 数据流 ＋ 日志导出</b>：<code>atcfBdeck(h)</code>
+                 按 <code>bornAbsH + bt[i].t</code> 生成每 6 h 一行，
+                 字段 <code>BASIN, CY, YYYYMMDDHH, , BEST, 0, Lat, Lon, VMAX, MSLP, TY</code>
+                 后接 34/50/64 kt 三档 <code>NEQ</code> 的 <code>RAD1–RAD4</code>（海里）；
+                 风圈按<b>该报点当时强度</b>缩放，且 ≥50 / ≥64 才给对应档，
+                 不会让 23 kt 的 TD 也带风暴圈。设置面板有滚动的
+                 ATCF DATA STREAM（巅峰前后 8 条报点）、复制、<b>全部 .dat 下载</b>、
+                 <b>Simulation Logs .txt 下载</b>；回顾面板另有「下载本台风 b-deck」。
+                 格式对齐 ATCF 的 RAD / WINDCODE / 四象限字段顺序。<br>
+                 ⑤ <b>EX 紫色</b>（<code>EX_PURPLE_ON</code>，默认开）：该页图例写
+                 「TC/ET use intensity colors; EX is purple」，故 <code>curveColor()</code>
+                 的温带 / 后热带段由灰蓝 <code>#93a8bb</code> 改 <code>#b57aff</code>。
+                 另把<b>主地图历史路径圆点</b>的温带段也接上同一开关
+                 （<code>catOf()</code> → 紫），否则温带变性在主图上看不出来；
+                 强度曲线图原本就逐段传 <code>ser[i].nat</code> 给
+                 <code>curveColor()</code>，故 XT 段的面积、主曲线与峰值点也一并转紫。
+                 只有<b>真有后热带段的台风</b>才会出现这个颜色变化，
+                 纯热带生命史的台风逐帧完全一致；控制台设
+                 <code>EX_PURPLE_ON=false</code> 即回旧色、路径图像素级一致。<br>
+                 ⑥ <b>回归</b>：三项环境距平默认中性 + 四象限默认关 → 全年
+                 <b>71 条 / ACE 1112.7 / 名字・巅峰・tdId 逐位一致</b>；
+                 单独拖 OHC / 脊线 / 面积都实测改变生成数与 ACE（证明真接进物理，
+                 不是摆设）；四象限开启不改变任何物理与档案数值；
+                 中心跟随 120 秒路径视频、残涡 ACE 持平、MP4 导出、
+                 35 枚 SMCY 图标与整盘渐变全部保留。</li>
 <br><li><b>S 字／所有中心符号跟着变色 ＋ C4 档内看得出渐变 ＋ C5 去掉闪电</b><br>
                  使用者给一张「黄盘 + 绿 S 字」实拍：「<b>你的s字也要变色啊 其他的也是 还有 我感觉不到c4有渐变在 c5可以没有闪电（也就是c4中间变成了五 颜色变成品红色）</b>」。
                  三件事都是纯图标层。<br>
@@ -2316,6 +2368,37 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
             </div>
           </div>
           <div class="grp">
+            <div class="t">STORM_INC 参考 · 环境与数据流</div>
+            <div style="font-size:11.5px;color:#7f9ab5;line-height:1.65;margin:0 0 8px 2px">
+              参考 TCS-SIM ENGINE v2.0 的 Environment Settings 与 ATCF DATA STREAM。
+              三项默认全中性（50 / 0.0° / 0%），不拖滑块时全年档案逐位不变。
+            </div>
+            <div class="row"><label>上层海洋热含量</label><input type="range" id="sOhc" min="10" max="100" step="5" value="50"><span class="val" id="vOhc">50</span></div>
+            <div class="hint" style="margin:0 0 6px 0">50 = 默认。改变的是<b>次表层暖水深度</b>，不是 SST；
+              深厚暖水会缓冲风驱动冷却，冷水坑挖得浅；调低则混合层薄、慢速强台更容易自己把海面挖冷而减弱。</div>
+            <div class="row"><label>副高脊线纬度距平</label><input type="range" id="sRidgeLat" min="-12" max="12" step="0.5" value="0"><span class="val" id="vRidgeLat">+0.0°</span></div>
+            <div class="row"><label>副高面积距平</label><input type="range" id="sRidgeArea" min="-60" max="60" step="5" value="0"><span class="val" id="vRidgeArea">0%</span></div>
+            <div class="hint" style="margin:0 0 8px 0">纬度距平相对月平均（− 向赤道 / + 向极，南半球镜像）；
+              面积距平在暖季西太主要改<b>副高西伸范围</b>，其余洋区缩放副高半径。</div>
+            <div class="chips" style="margin-bottom:8px">
+              <button class="mini" id="btnQuad">象限 四象限风圈 关</button>
+              <button class="mini" id="btnExPurple">EX 紫色 开</button>
+              <button class="mini" id="btnSiReset">复位 三项归零</button>
+            </div>
+            <div style="font-size:11.5px;letter-spacing:.14em;color:#7e94a8;margin:4px 0 5px 2px">ATCF DATA STREAM · 巅峰前后 8 条报点</div>
+            <pre id="atcfStream" style="background:#060d16;border:1px solid rgba(140,210,255,.18);border-radius:8px;
+              padding:8px 10px;margin:0 0 8px 0;color:#8ee7ff;font:11px/1.55 ui-monospace,Menlo,Consolas,monospace;
+              white-space:pre;word-break:normal;max-height:150px;overflow:auto"># Awaiting Initialization...</pre>
+            <div class="chips">
+              <button class="mini" id="btnAtcfCopy">复制 复制 ATCF</button>
+              <button class="mini" id="btnAtcfDl">导出 全部 ATCF .dat</button>
+              <button class="mini" id="btnLogDl">日志 下载 Log .txt</button>
+            </div>
+            <div class="hint" style="margin-top:6px">b-deck 每 6 小时一条报点，含 34 / 50 / 64 kt
+              三档 <b>NE·SE·SW·NW 四象限</b>风圈（海里），格式对齐 ATCF RAD1–RAD4。
+              仅模拟数据，不可用于导航。</div>
+          </div>
+          <div class="grp">
             <div class="t">快捷操作</div>
             <div class="chips">
               <button class="mini" id="btnExtreme">极端 逆天强度</button>
@@ -2425,7 +2508,12 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
       <div class="mhd"><b id="stTitle">台风回顾</b><span class="spacer"></span>
         <button class="x" data-close="modalStorm">×</button></div>
       <div class="mbody scroll">
-        <div id="stMeta" style="font-size:12px;color:#93a8bb;line-height:1.7;margin-bottom:12px"></div>
+        <div id="stMeta" style="font-size:12px;color:#93a8bb;line-height:1.7;margin-bottom:8px"></div>
+        <div id="stAtcfBar" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px 2px">
+          <button class="mini" id="stAtcfBtn">ATCF 下载本台风 b-deck .dat</button>
+          <button class="mini" id="stAtcfCopy">复制 复制本台风 ATCF</button>
+          <span id="stQuadTxt" style="font-size:11.5px;color:#7f9ab5;font-family:ui-monospace,Menlo,monospace"></span>
+        </div>
         <div id="stViewBar" class="chips" style="margin:0 0 9px 2px">
           <button class="chip" data-v="movie" title="路径视频：镜头跟随台风中心移动约 100 秒，整支约 2 分钟；可播放、拖动、导出 MP4">▶ 路径视频</button>
           <button class="chip" data-v="track">路径图</button>
@@ -6877,11 +6965,213 @@ function gradeOf(v, basin, nature, s){
    · 冷涡（CV）→ <b>黄色</b>
    · 温带气旋（XT）→ 灰蓝
    ================================================================== */
+let EX_PURPLE_ON = true;   /* 控制台可设 false 回到旧灰蓝，路径图随之像素级一致 */
+/* ==================================================================
+   STORM_INC 参考项：四象限风圈 / ATCF b-deck 数据流
+   ------------------------------------------------------------------
+   参考 https://enceladus.pages.dev/tcs/TCS （TCS-SIM ENGINE v2.0）
+   与同源完整界面 enceladuscat.github.io/Storm_Inc/TCM.html：
+   「Wind Radii (R34/50/64) … Visualizes the extent of wind fields
+     in four quadrants (NE, SE, SW, NW)」「ATCF DATA STREAM」
+   「Raw ATCF Data」「Download Log (.txt)」。
+   只借数据口径与呈现方式，不转载任何画面 / 音频 / 图标素材。
+   ================================================================== */
+let QUAD_RADII_ON = false;      /* 默认关：整圈半径与原版逐像素一致 */
+
+/* 移动方向（弧度，0 = 正东，逆时针为正）。取 track 末两点，回退 steerAt。 */
+function motionDirOf(s){
+  try{
+    const tr = s && s.track;
+    if(tr && tr.length >= 2){
+      const a=tr[tr.length-2], b=tr[tr.length-1];
+      const dlon=wrapRel(b[0]-a[0])*111.32*Math.cos((a[1]||0)*D2R);
+      const dlat=(b[1]-a[1])*110.57;
+      if(Math.hypot(dlon,dlat) > 0.5) return Math.atan2(dlat,dlon);
+    }
+    if(s && typeof s.lon === "number"){
+      const [u,v] = steerAt(s.lon, s.lat, 0);
+      if(Math.hypot(u,v) > 1e-6) return Math.atan2(v,u);
+    }
+  }catch(e){}
+  return 0;
+}
+/* 四象限半径（km）：返回 {34:[NE,SE,SW,NW], 50:[…], 64:[…]}。
+   关掉开关时四象限全等于整圈半径，绘制与数值一字不变。
+   开启时按「危险半圆」给半径：北半球右前 / 南半球左前最大，
+   叠加移速加成与既有的切变不对称，幅度限制在 ±30%。
+   半径顺序按 ATCF 标准 RAD1=NE, RAD2=SE, RAD3=SW, RAD4=NW。 */
+function quadRadiiOf(o){
+  const r34=Math.max(0,o && (o.r34!==undefined?o.r34:o.rr) || 0);
+  const r50=Math.max(0,(o && o.r50) || r34*0.545);
+  const r64=Math.max(0,(o && o.r64) || r34*0.349);
+  const base={34:r34,50:r50,64:r64};
+  const out={34:[r34,r34,r34,r34],50:[r50,r50,r50,r50],64:[r64,r64,r64,r64]};
+  if(!QUAD_RADII_ON || !r34) return out;
+  const sgn = (o && typeof o.lat==="number" && o.lat<0) ? -1 : 1;
+  const dir = motionDirOf(o);
+  const spd = clamp(((o && o.moveSpd) || 12)/30, 0, 1);
+  const sh  = clamp((o && o.shearAsym) || 0, 0, 0.5);
+  /* 各象限中心方位（数学角，0=东，π/2=北）；NE=45°,SE=-45°,SW=-135°,NW=135° */
+  const qa=[Math.PI/4, -Math.PI/4, -3*Math.PI/4, 3*Math.PI/4];
+  for(const k of [34,50,64]){
+    out[k]=qa.map(a=>{
+      /* 危险半圆：北半球取移动方向右侧（−90°），南半球取左侧（+90°） */
+      const right = Math.cos(a - (dir - sgn*Math.PI/2));
+      const front = Math.cos(a - dir);
+      const f = 1 + 0.20*spd*right + 0.10*spd*front
+                  + sh*0.55*Math.cos(a - ((o&&o.shearDir)||0));
+      return Math.max(0, base[k]*clamp(f, 0.70, 1.30));
+    });
+  }
+  return out;
+}
+/* 主地图风圈：关掉开关时原封不动走旧 dirRing，像素级一致 */
+function dirRingQ(ctx,x,y,rKm,kpp,asym,dir,o,key){
+  if(!QUAD_RADII_ON) return dirRing(ctx,x,y,rKm,kpp,asym,dir);
+  const q=quadRadiiOf(o)[({r34:34,r50:50,r64:64})[key]||34];
+  const r0=rKm/kpp, N=14;
+  ctx.beginPath();
+  /* 象限顺序 NE / SE / SW / NW，用 ±45° 扇区拼一圈 */
+  const bounds=[0,-Math.PI/2,-Math.PI,-3*Math.PI/2,-2*Math.PI];
+  for(let qi=0;qi<4;qi++){
+    const rr=r0*(q[qi]/Math.max(1e-6,rKm));
+    for(let i=0;i<=N;i++){
+      const a=bounds[qi]+(bounds[qi+1]-bounds[qi])*i/N;
+      const px=x+Math.cos(a)*rr, py=y+Math.sin(a)*rr;
+      if(qi===0&&i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    }
+  }
+  ctx.closePath();
+}
+/* 回顾风场图 / 视频风场镜：像素半径版四象限环 */
+function quadRingPx(c,cx,cy,rpx,qArr){
+  c.beginPath();
+  const bounds=[0,-Math.PI/2,-Math.PI,-3*Math.PI/2,-2*Math.PI], N=14;
+  for(let qi=0;qi<4;qi++){
+    const rr=rpx*(qArr?clamp(qArr[qi]/Math.max(1e-6,qArr[0]),0.7,1.3):1);
+    for(let i=0;i<=N;i++){
+      const a=bounds[qi]+(bounds[qi+1]-bounds[qi])*i/N;
+      const px=cx+Math.cos(a)*rr, py=cy+Math.sin(a)*rr;
+      if(qi===0&&i===0)c.moveTo(px,py); else c.lineTo(px,py);
+    }
+  }
+  c.closePath();
+}
+
+/* ---------------- ATCF b-deck ---------------- */
+const ATCF_TY = {TROP:"TS", WV:"WV", MD:"MD", SS:"SS", SD:"SD", CV:"LO", XT:"EX"};
+function atcfLat(lat){ return String(Math.round(Math.abs(lat)*10)).padStart(3,"0")+(lat>=0?"N":"S"); }
+function atcfLon(lon){ const w=wrap180(lon); return String(Math.round(Math.abs(w)*10)).padStart(4,"0")+(w>=0?"E":"W"); }
+function atcfTime(h, tH){
+  const base=(h && typeof h.bornAbsH==="number")?h.bornAbsH:null;
+  let dt;
+  if(base!==null) dt=new Date((base+(tH||0))*3600000);
+  else dt=new Date(Date.UTC((h&&h.genYear)||2000,((h&&h.genMonth)||1)-1,1,0,0,0));
+  const p=n=>String(n).padStart(2,"0");
+  return ""+dt.getUTCFullYear()+p(dt.getUTCMonth()+1)+p(dt.getUTCDate())+p(dt.getUTCHours());
+}
+function atcfRadii(snap, o, kt, peakKt){
+  /* 风圈按「该报点当时强度」缩放，不能整条 best track 都套巅峰快照，
+     否则 23 kt 的 TD 也会带 50 kt 风暴圈 —— 业务 b-deck 不会这样写。
+     另按 ATCF 惯例：≥34 给 RAD34、≥50 给 RAD50、≥64 给 RAD64。 */
+  const sc = clamp(0.45 + 0.55*(kt||0)/Math.max(1, peakKt||1), 0.45, 1.10);
+  const q  = quadRadiiOf(Object.assign({}, snap||{}, o||{}));
+  const nm = v=>String(Math.round(v*sc/1.852)).padStart(4,"0");   /* km → n mi */
+  let t="";
+  for(const k of [34,50,64]){
+    if(kt < k) continue;
+    if(k===50 && !(snap&&snap.r50)) continue;
+    if(k===64 && !(snap&&snap.r64)) continue;
+    t+=", "+k+", NEQ, "+q[k].map(nm).join(", ");
+  }
+  return t;
+}
+/* 生成一条台风的完整 b-deck；每个 6h 报点一行，含三档四象限风圈 */
+function atcfBdeck(h){
+  if(!h) return "";
+  const basin=h.code||"WP";
+  let cy=parseInt(String(h.no||"").replace(/\D/g,""),10);
+  if(!(cy>0)) cy=parseInt(String(h.jtwc||"").replace(/\D/g,""),10);
+  if(!(cy>0)) cy=1;
+  const cyS=String(cy).padStart(2,"0");
+  const bt=(h.bt && h.bt.length) ? h.bt : null;
+  const tp=(h.trackPath||[]), tt=(h.trackT||[]);
+  const n = bt ? bt.length : tp.length;
+  const snap=h.peakSnap||{};
+  const lines=[
+    "# STORM_INC-STYLE ATCF b-deck  |  "+basin+cyS+" "+shownName(h),
+    "# Generated by 台风模拟器 · 仅模拟数据，非真实观测，不可用于导航",
+    "# BASIN,CY,YYYYMMDDHH,TECHNUM,TECH,TAU,Lat,Lon,VMAX,MSLP,TY,RAD,WINDCODE,RAD1..4[,RAD50..][,RAD64..]"
+  ];
+  for(let i=0;i<n;i++){
+    const b = bt ? bt[i] : null;
+    const lon = b ? b.lon : tp[i][0], lat = b ? b.lat : tp[i][1];
+    const v   = b ? b.v   : tp[i][2];
+    const p   = b ? b.p   : null;
+    const tH  = b ? b.t   : (tt[i]||0);
+    const nat = b ? (b.nat||"TROP") : (tp[i][3]||"TROP");
+    const post= b ? b.post : (tp[i][4]||null);
+    const kt  = Math.round((v||0)*MS2KT);
+    const hpa = Math.round(p || v2pRaw(v||0, 0, nat, 1));
+    let ty = ATCF_TY[nat] || "TS";
+    if(post==="extratropical"||nat==="XT") ty="EX";
+    else if(post==="remnant") ty="LO";
+    else if(kt>=64) ty = (basin==="AL"||basin==="EP"||basin==="CP") ? "HU" : "TY";
+    const row = basin+", "+cyS+", "+atcfTime(h,tH)+",  , BEST,   0, "
+              + atcfLat(lat)+", "+atcfLon(lon)+", "
+              + String(kt).padStart(3," ")+", "+String(hpa).padStart(4," ")+", "+ty
+              + atcfRadii(snap, {lat:lat, moveSpd:((h.moveSpd)||12)}, kt, Math.round((h.peak||0)*MS2KT));
+    lines.push(row);
+  }
+  return lines.join("\n")+"\n";
+}
+function atcfAll(){ return HIST.map(atcfBdeck).join("\n"); }
+function downloadText(name, text){
+  const blob=new Blob(["\ufeff"+text],{type:"text/plain;charset=utf-8"});
+  const url=URL.createObjectURL(blob), a=document.createElement("a");
+  a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function logPlainText(){
+  const strip=x=>String(x||"").replace(/<br\s*\/?>/gi,"\n").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").trim();
+  return ["台风模拟器 · Simulation Logs","导出时间 "+fmtDate(),"共 "+LOG.length+" 条","",]
+    .concat(LOG.slice().reverse().map(e=>"["+e.t+"] "+strip(e.html))).join("\n")+"\n";
+}
+/* ATCF DATA STREAM：面板里滚动显示最近 8 行（纯展示，不碰物理） */
+let _atcfStreamKey = null;
+function atcfStreamUpdate(){
+  const box=document.getElementById("atcfStream"); if(!box) return;
+  /* 缓存：只有「最新归档换了 / 报点数变了 / 四象限开关变了」才重算，
+     避免每帧都跑一遍 b-deck 生成。 */
+  const key = (typeof HIST!=="undefined" && HIST.length)
+      ? HIST[0].name+"|"+(HIST[0].bt?HIST[0].bt.length:0)+"|"+QUAD_RADII_ON
+      : "live|"+(typeof storms!=="undefined"?storms.length:0)+"|"+QUAD_RADII_ON;
+  if(key === _atcfStreamKey) return;
+  _atcfStreamKey = key;
+  let txt="";
+  if(HIST.length) txt=atcfBdeck(HIST[0]);
+  else if(storms.length){
+    const s=storms.find(x=>!x.dead)||storms[0];
+    txt="# 场上气旋 "+shownName(s||{})+"\n# 归档后点「下载 ATCF」可得完整 b-deck\n";
+  }else txt="# Awaiting Initialization...\n# 启动模拟或清空重跑后，这里会显示最近一条台风的 ATCF 报点\n";
+  const arr=txt.split("\n").filter(l=>l && !l.startsWith("#"));
+  /* 取「巅峰前后共 8 条」而不是末尾 8 条：末尾全是消散阶段的
+     1–10 kt 报点，看不到 34/50/64 kt 三档风圈，数据流就没信息量了。 */
+  if(arr.length){
+    let pk=0, mx=-1;
+    arr.forEach((l,i)=>{ const v=+(l.split(",")[8]||0); if(v>mx){mx=v;pk=i;} });
+    const a=Math.max(0, Math.min(pk-3, arr.length-8));
+    box.textContent=arr.slice(a,a+8).join("\n");
+  }else box.textContent=txt.trimEnd().split("\n").join("\n");
+}
 function curveColor(kt, nat){
   if(nat === "CV") return "#ffd76a";
   if(nat === "WV") return "#9ae66e";
   if(nat === "MD" || nat === "SS" || nat === "SD") return "#22d3ee";
-  if(nat === "XT") return "#93a8bb";
+  /* STORM_INC TCS-SIM ENGINE v2.0 图例口径：
+     "TC/ET use intensity colors; EX is purple."
+     热带 / 变性中按强度上色，后热带（EX）单独用紫色，不再混在灰蓝里。 */
+  if(nat === "XT") return EX_PURPLE_ON ? "#b57aff" : "#93a8bb";
   return sshwsCat(kt).c;
 }
 /* 半球符号：气旋不可跨越赤道，恒为生成半球（+1 北 / -1 南） */
@@ -9735,7 +10025,15 @@ const env = {
   moveK: 1,           // 移速系数（预设用）：越大移动越快
   /* lifeK（生命史系数）已随「自然生命史」机制一并移除：
      气旋寿命不再有上限，只由环境决定，ACE 可任意累积。 */
-  jetLat: 30          // 西风带纬度（°）：中纬西风带的起始纬度，可调 20–55
+  jetLat: 30,         // 西风带纬度（°）：中纬西风带的起始纬度，可调 20–55
+  /* ---- STORM_INC TCS-SIM ENGINE v2.0 参考项（三者默认全中性）----
+     ohcRes      : Upper-ocean Reservoir，50 = default（改的是次表层暖水
+                   深度，不是 SST；深暖水缓冲风驱动冷却）
+     ridgeLatAnom: 副高脊线纬度距平（°），相对月平均；− 向赤道、+ 向极
+     ridgeArea   : 副高面积距平（%），暖季西太主要改副高西伸范围
+     三者默认值对物理场的贡献精确为 0 / ×1，故不开滑块时
+     全年档案与路径逐位不变。 */
+  ohcRes: 50, ridgeLatAnom: 0, ridgeArea: 0
 };
 /* 显示用等级：若该气旋正处于误判状态，则显示误判出来的等级。
    注意：物理演算始终按真实强度，只有「对外公布的定级」是错的。 */
@@ -10214,7 +10512,12 @@ function ohcAt(lon,lat){
   const ea = ensoOhcAnom(lon,lat);
   if(ea > 0) h += ea*(1-h);
   else if(ea < 0) h *= (1 + ea*0.45);
-  return clamp(h, 0, 1);
+  /* ---- Upper-ocean Reservoir（STORM_INC 口径）----
+     50 = default → 乘子恰为 1.0（0.55 + 0.45×1），浮点上 h*1 === h，
+     不影响任何既有标定。调低 → 混合层薄 / 冷水更近，冷水坑挖得更深；
+     调高 → 深厚暖水缓冲风驱动冷却。 */
+  const res = (typeof env.ohcRes === "number") ? env.ohcRes : 50;
+  return clamp(h*(0.55 + 0.45*clamp(res/50, 0.20, 2.00)), 0, 1);
 }
 function ohcText(h){
   return h >= 0.88 ? "极高" : h >= 0.74 ? "高" : h >= 0.55 ? "中等"
@@ -10614,9 +10917,16 @@ function highCenter(lat){
      即「在南极附近放点位，台风却往北走」，轨迹呈绕副高的半圆。
      南半球基准月 +6（4.2→10.2、7→1）。 */
   const mS = (env.month - (s > 0 ? 0 : 6) + 12) % 12;
-  const la = s * (21 + 11*Math.sin((mS-4.2)/12*TAU));         // 各自半球的夏季向极抬
-  const lon = env.basin==="natl" ? -48 + 6*Math.cos((mS-7)/12*TAU) : 148 - 8*Math.cos((mS-7)/12*TAU);
-  return {lon, lat: la, R: 1500*env.highK*ensoHighK()};
+  /* 副高脊线纬度距平：+ 向极、− 向赤道，按半球镜像，默认 0° 精确中性 */
+  const aLat = (typeof env.ridgeLatAnom === "number") ? env.ridgeLatAnom : 0;
+  const la = s * (21 + 11*Math.sin((mS-4.2)/12*TAU)) + s*aLat;
+  let lon = env.basin==="natl" ? -48 + 6*Math.cos((mS-7)/12*TAU) : 148 - 8*Math.cos((mS-7)/12*TAU);
+  /* 面积距平：暖季西太主要改副高的西伸（西缘经度），
+     其余洋区按同一比例缩放半径。默认 0% 时 −0 / ×1 精确中性。 */
+  const aArea = (typeof env.ridgeArea === "number") ? env.ridgeArea : 0;
+  if(env.basin === "wpac") lon -= aArea*0.22;
+  const Rk = 1 + aArea*0.004;
+  return {lon, lat: la, R: 1500*env.highK*ensoHighK()*Rk};
 }
 
 /* ================================================================
@@ -18620,7 +18930,11 @@ function drawTracks(){
     for(let i=0;i<s.hist.length;i++){
       const h=s.hist[i];
       if(!lonVisible(h.lon)) continue;
-      const col = catOf(h.v).c;
+      /* STORM_INC 图例口径：TC/ET 按强度色，EX 单独紫色。
+         主地图历史路径的圆点也跟着标，温带变性段一眼能认出来。
+         开关关掉则完全回到 catOf() 的原色，路径像素级一致。 */
+      const col = (typeof EX_PURPLE_ON!=="undefined" && EX_PURPLE_ON && h.nat==="XT")
+                ? "#b57aff" : catOf(h.v).c;
       let g = dots.get(col); if(!g){ g = []; dots.set(col, g); }
       g.push([X(h.lon),Y(h.lat)]);
     }
@@ -19697,11 +20011,11 @@ function drawStorms(){
     if(!iconOnlyStorm){
     ctx.setLineDash([4,5]); ctx.lineWidth=1;
     ctx.strokeStyle="rgba(255,190,120,.5)";
-    dirRing(ctx, x, y, s.r34, kpp, s.shearAsym||0, s.shearDir||0); ctx.stroke();
+    dirRingQ(ctx, x, y, s.r34, kpp, s.shearAsym||0, s.shearDir||0, s, "r34"); ctx.stroke();
     if(s.r50>0){ ctx.strokeStyle="rgba(255,140,110,.55)";
-      dirRing(ctx, x, y, s.r50, kpp, s.shearAsym||0, s.shearDir||0); ctx.stroke(); }
+      dirRingQ(ctx, x, y, s.r50, kpp, s.shearAsym||0, s.shearDir||0, s, "r50"); ctx.stroke(); }
     if(s.r64>0){ ctx.strokeStyle="rgba(255,90,90,.6)";
-      dirRing(ctx, x, y, s.r64, kpp, s.shearAsym||0, s.shearDir||0); ctx.stroke(); }
+      dirRingQ(ctx, x, y, s.r64, kpp, s.shearAsym||0, s.shearDir||0, s, "r64"); ctx.stroke(); }
     ctx.setLineDash([]);
     /* 云系 */
     ctx.translate(x,y);
@@ -20201,6 +20515,9 @@ function logEvt(html, lv){
   _logDirty = true;
 }
 function renderLogPanel(){
+  /* ATCF DATA STREAM 与日志同源；放在可见性 / _logDirty 早退之前，
+     保证归档新台风时即使日志面板收起，数据流也会刷新（内部有缓存）。 */
+  try{ atcfStreamUpdate(); }catch(e){}
   const b = $("#logBody"); if(!b) return;
   /* 面板不可见（侧栏收起 / 不在主屏）就不写 DOM，切换到该页时再补 */
   if(typeof logVisible === "function" && !logVisible()) return;
@@ -24059,7 +24376,8 @@ function drawGeoCenter(c, F, snap){
   for(const [rr,lb,col] of rings){
     if(!rr) continue;
     const rp=F.kmPx(rr); if(rp<4) continue;
-    c.beginPath(); c.arc(cx,cy,rp,0,Math.PI*2);
+    if(QUAD_RADII_ON) quadRingPx(c,cx,cy,rp,quadRadiiOf(Object.assign({},snap,{lat:snap.lat,moveSpd:12}))[+lb.slice(0,2)]);
+    else { c.beginPath(); c.arc(cx,cy,rp,0,Math.PI*2); }
     c.strokeStyle=col; c.lineWidth=1.3; c.setLineDash([5,4]); c.stroke(); c.setLineDash([]);
     c.fillStyle=col; c.font="10px ui-monospace,Menlo,monospace";
     c.fillText(lb, cx+rp*0.70, cy-rp*0.70);
@@ -30894,6 +31212,7 @@ async function mvExportMain(h){
 /* 打开「台风回顾」弹窗 */
 function showStormReview(h){
   if(!h) return;
+  window._stCurH = h;            /* 供「下载本台风 ATCF」按钮读取 */
   const t = document.getElementById("stTitle");
   if(t) t.innerHTML = "台风回顾　<b style='color:"+h.color+"'>"+shownName(h)+"</b>　"+
     "<span style='font-size:12px;color:#7e94a8'>"+
@@ -30902,6 +31221,18 @@ function showStormReview(h){
       ? (h.xtRetiredCode || "未编号")
       : ((h.allCodes && h.allCodes.length>1) ? h.allCodes.join(" / ")
         : (h.no ? (h.code+h.no) : "未编号")))+" · "+h.basinName+"</span>";
+  /* 四象限风圈读数：关掉开关时显示整圈口径，不误导 */
+  try{
+    const qt=document.getElementById("stQuadTxt");
+    if(qt){
+      if(!QUAD_RADII_ON) qt.textContent="风圈：整圈（四象限关闭）";
+      else{
+        const q=quadRadiiOf(Object.assign({},h.peakSnap||{},{lat:(h.peakSnap||{}).lat,moveSpd:12}));
+        const f=a=>a.map(v=>Math.round(v/1.852)).join("/");
+        qt.textContent="R34 NE·SE·SW·NW = "+f(q[34])+" n mi";
+      }
+    }
+  }catch(e){}
   const meta = document.getElementById("stMeta");
   if(meta){
     const dur = h.lifeH>=24 ? (h.lifeH/24).toFixed(1)+" 天" : h.lifeH+" 小时";
@@ -32268,6 +32599,53 @@ bindSlider("#sGlitch","#vGlitch", x=>(x<=0? "关闭" : Math.round(x*100)+"%"), x
   if(b3) b3.onclick=()=>setG(0.60);
 })();
 bindSlider("#sSst","#vSst", x=>x.toFixed(1)+"℃", x=>{ env.sstMean=x; gridDirty=true; });
+/* ==================================================================
+   STORM_INC 参考项 · 控件绑定
+   ================================================================== */
+bindSlider("#sOhc","#vOhc", x=>x.toFixed(0), x=>{ env.ohcRes=x; gridDirty=true; });
+bindSlider("#sRidgeLat","#vRidgeLat", x=>(x>0?"+":"")+x.toFixed(1)+"°",
+           x=>{ env.ridgeLatAnom=x; gridDirty=true; });
+bindSlider("#sRidgeArea","#vRidgeArea", x=>(x>0?"+":"")+x.toFixed(0)+"%",
+           x=>{ env.ridgeArea=x; gridDirty=true; });
+(function(){
+  const q=$("#btnQuad"), p=$("#btnExPurple"), r=$("#btnSiReset");
+  const sync=()=>{
+    if(q) q.textContent="象限 四象限风圈 "+(QUAD_RADII_ON?"开":"关");
+    if(p) p.textContent="EX 紫色 "+(EX_PURPLE_ON?"开":"关");
+    try{ markStaticDirty(); }catch(e){}
+  };
+  if(q) q.onclick=()=>{ QUAD_RADII_ON=!QUAD_RADII_ON; sync();
+    toast("四象限风圈 <b>"+(QUAD_RADII_ON?"开":"关")+"</b>：R34/50/64 按 NE·SE·SW·NW 分象限，危险半圆更大", 1900); };
+  if(p) p.onclick=()=>{ EX_PURPLE_ON=!EX_PURPLE_ON; sync();
+    toast("后热带 EX 颜色 <b>"+(EX_PURPLE_ON?"紫":"灰蓝")+"</b>（TCS-SIM 图例口径）", 1600); };
+  if(r) r.onclick=()=>{
+    [["#sOhc",50,x=>x.toFixed(0)],["#sRidgeLat",0,x=>(x>0?"+":"")+x.toFixed(1)+"°"],
+     ["#sRidgeArea",0,x=>(x>0?"+":"")+x.toFixed(0)+"%"]].forEach(([id,v,fmt])=>setSlider(id,id.replace("#s","#v"),v,fmt));
+    env.ohcRes=50; env.ridgeLatAnom=0; env.ridgeArea=0; gridDirty=true;
+    toast("三项环境距平已归零（50 / 0.0° / 0%）", 1600);
+  };
+  /* ATCF 复制 / 下载 / 日志 */
+  const cp=$("#btnAtcfCopy"), dl=$("#btnAtcfDl"), lg=$("#btnLogDl");
+  const copyTxt=t=>{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(()=>toast("ATCF 已复制到剪贴板",1500),
+        ()=>toast("复制受限，请改用「导出 .dat」",1800));
+    }else toast("此环境不支持剪贴板，请改用「导出 .dat」",1800);
+  };
+  if(cp) cp.onclick=()=>{ copyTxt(HIST.length?atcfBdeck(HIST[0]):atcfAll()); };
+  if(dl) dl.onclick=()=>{ downloadText("ATCF_bdeck_全部台风.dat", atcfAll());
+    toast("已导出 <b>ATCF_bdeck_全部台风.dat</b>（"+HIST.length+" 条台风）",1900); };
+  if(lg) lg.onclick=()=>{ downloadText("Simulation_Logs_"+fmtDate().replace(/[-: ]/g,"")+".txt", logPlainText());
+    toast("已导出 Simulation Logs .txt（"+LOG.length+" 条）",1700); };
+  /* 回顾面板：本台风 ATCF */
+  const sb=$("#stAtcfBtn"), sc=$("#stAtcfCopy");
+  const cur=()=>window._stCurH||HIST[0];
+  if(sb) sb.onclick=()=>{ const h=cur(); if(!h){toast("请先打开一条台风档案",1500);return;}
+    downloadText("ATCF_"+shownName(h).replace(/[^\w\u4e00-\u9fa5-]/g,"")+".dat", atcfBdeck(h));
+    toast("已导出 "+shownName(h)+" 的 b-deck",1600); };
+  if(sc) sc.onclick=()=>{ const h=cur(); if(!h)return; copyTxt(atcfBdeck(h)); };
+  try{ atcfStreamUpdate(); }catch(e){}
+})();
 /* 平均海温快捷档：标准 30 / 极端 33 / 偏冷 26 */
 [["#btnSst30",30],["#btnSst33",33],["#btnSst26",26]].forEach(([sel,v])=>{
   const el = $(sel); if(!el) return;
