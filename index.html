@@ -1087,7 +1087,7 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
 
   <div class="modal notes-off" id="modalSet" hidden>
     <div class="mbox">
-      <div class="mhd"><b>设置</b><span class="spacer"></span><button class="mini" id="btnNotes" style="padding:4px 10px;font-size:12px;border-radius:8px;white-space:nowrap" title="收起 / 展开设置说明">说明 ▸</button><button class="x" data-close="modalSet">×</button></div>
+      <div class="mhd"><b>设置</b><span class="spacer"></span><button class="mini" id="btnPrefReset" style="padding:4px 10px;font-size:12px;border-radius:8px;white-space:nowrap" title="设置已自动保存到本机；点此清除并恢复默认">↺ 默认</button><button class="mini" id="btnNotes" style="padding:4px 10px;font-size:12px;border-radius:8px;white-space:nowrap" title="收起 / 展开设置说明">说明 ▸</button><button class="x" data-close="modalSet">×</button></div>
       <div class="mbody scroll">
         <div id="left">
           <div class="grp">
@@ -33253,6 +33253,165 @@ document.addEventListener("click", (e)=>{
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init,{once:true});
   else init();
+})();
+</script>
+<script>
+/* ================================================================
+   设置参数自动保存 / 恢复（localStorage，纯本机，不上传）
+   - 无存档或全默认时：零 dispatch、零副作用，档案与随机序列逐位不变
+   - 有存档时：只把「控件值」写回 DOM 并触发原有 input/click，
+     让既有绑定自己更新全局变量与显示，不直接改物理状态
+   - 动作型按钮（清空/截图/导出/重掷…）一律不重放
+   ================================================================ */
+(function(){
+  var KEY='tcSetPrefsV1', SEL='#modalSet';
+  var SKIP_RANGE={mPeak2:1,mKt2:1};           /* 手动改强度修改器：会动当前气旋，不重放 */
+  var TOGGLES=['btnAuto','btnBrown','btnBurstOn','btnEnsoAuto',
+               'btnExPurple','btnQuad','btnVwsLifeOff','btnVwsSeason'];
+  var RADIOS=['basinChips','renderChips','iconChips'];
+  var PRESETS=['btnLifeShort','btnLifeNorm','btnLifeLong'];
+  var applying=false, restored=false, timer=0, dirty=false;
+
+  function txt(el){ return (el.textContent||'').trim().replace(/\s+/g,' '); }
+  function chipVal(c){ return c.dataset.basin||c.dataset.render||c.dataset.icon||''; }
+
+  function snap(){
+    var box=document.querySelector(SEL); if(!box) return null;
+    var d={v:1,t:Date.now(),ranges:{},selects:{},radios:{},layers:{},toggles:{},preset:null,speed:null};
+    box.querySelectorAll('input[type=range]').forEach(function(el){
+      if(el.id && !SKIP_RANGE[el.id]) d.ranges[el.id]=el.value;
+    });
+    box.querySelectorAll('select').forEach(function(el){ if(el.id) d.selects[el.id]=el.value; });
+    RADIOS.forEach(function(id){
+      var g=document.getElementById(id); if(!g) return;
+      var on=g.querySelector('.chip.on'); if(on) d.radios[id]=chipVal(on);
+    });
+    var lc=document.getElementById('layerChips');
+    if(lc) lc.querySelectorAll('.chip').forEach(function(c){
+      d.layers[c.dataset.layer]=c.classList.contains('on');
+    });
+    /* 只存文本：btnQuad / btnExPurple 的 click 不改 .on class，
+       若把 class 也纳入比较，每次打开都会被判定不一致而多点一次、状态翻转 */
+    TOGGLES.forEach(function(id){
+      var el=document.getElementById(id); if(!el) return;
+      d.toggles[id]=txt(el);
+    });
+    PRESETS.forEach(function(id){
+      var el=document.getElementById(id); if(el && el.classList.contains('on')) d.preset=id;
+    });
+    var seg=document.getElementById('speedSeg');
+    if(seg){ var b=seg.querySelector('button.on'); if(b) d.speed=b.dataset.sp; }
+    return d;
+  }
+  function write(){
+    try{ var d=snap(); if(d) localStorage.setItem(KEY,JSON.stringify(d)); }catch(e){}
+  }
+  function save(){
+    if(applying || !restored) return;
+    clearTimeout(timer); timer=setTimeout(write,350);
+  }
+  function saveNow(){
+    if(applying || !restored || !dirty) return;
+    clearTimeout(timer); write();
+  }
+  /* 只认真实用户交互：脚本在初始化时派发的 input/click（isTrusted=false）
+     不算「调整过设置」，否则开局就会写一份默认存档，还可能覆盖旧存档 */
+  function trusted(e){ return e && e.isTrusted !== false; }
+
+  function restore(){
+    if(restored) return; restored=true;
+    var d=null;
+    try{ d=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){}
+    if(!d || d.v!==1){ applying=false; return; }
+    applying=true;
+    try{
+      /* 1) 滑块 / 下拉：值相同就不触发，避免 ENSO、修改器等副作用 */
+      Object.keys(d.ranges||{}).forEach(function(id){
+        var el=document.getElementById(id); if(!el) return;
+        if(String(el.value)!==String(d.ranges[id])){
+          el.value=d.ranges[id];
+          try{ el.dispatchEvent(new Event('input',{bubbles:true})); }catch(e){}
+        }
+      });
+      Object.keys(d.selects||{}).forEach(function(id){
+        var el=document.getElementById(id); if(!el) return;
+        if(String(el.value)!==String(d.selects[id])){
+          el.value=d.selects[id];
+          try{ el.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){}
+        }
+      });
+      /* 2) 单选 chip 组 */
+      Object.keys(d.radios||{}).forEach(function(gid){
+        var g=document.getElementById(gid); if(!g) return;
+        var cur=g.querySelector('.chip.on');
+        var curV=cur?chipVal(cur):'';
+        if(curV!==d.radios[gid]){
+          var t=null;
+          g.querySelectorAll('.chip').forEach(function(c){ if(chipVal(c)===d.radios[gid]) t=c; });
+          if(t) t.click();
+        }
+      });
+      /* 3) 图层复选：逐个比对，不同才点 */
+      var lc=document.getElementById('layerChips');
+      if(lc && d.layers) lc.querySelectorAll('.chip').forEach(function(c){
+        var want=!!d.layers[c.dataset.layer];
+        if(c.classList.contains('on')!==want) c.click();
+      });
+      /* 4) 开关放最后：修正 sEnso 的 input 对 ensoAuto 的连带改写 */
+      Object.keys(d.toggles||{}).forEach(function(id){
+        var el=document.getElementById(id); if(!el) return;
+        var w=d.toggles[id];
+        if(typeof w==='object') w=w.text;      /* 兼容早期带 on 字段的存档 */
+        if(txt(el)!==w) el.click();
+      });
+      /* 5) 路径预设高亮（纯视觉，值已由滑块恢复） */
+      if(d.preset) PRESETS.forEach(function(id){
+        var el=document.getElementById(id); if(el) el.classList.toggle('on',id===d.preset);
+      });
+      /* 6) 时间轴倍速 */
+      if(d.speed && typeof setSpeed==='function'){
+        try{ setSpeed(+d.speed); }catch(e){}
+      }
+    }finally{ applying=false; }
+    /* 把恢复后的真实状态回写一次，保证存档与实际完全一致 */
+    write();
+  }
+
+  function bind(){
+    /* 冒泡阶段：等原有 oninput / onclick 跑完再存，存到的才是新值 */
+    document.addEventListener('input',function(e){
+      if(trusted(e) && e.target && e.target.closest && e.target.closest(SEL)){ dirty=true; save(); }
+    });
+    document.addEventListener('change',function(e){
+      if(trusted(e) && e.target && e.target.closest && e.target.closest(SEL)){ dirty=true; save(); }
+    });
+    document.addEventListener('click',function(e){
+      if(!trusted(e)) return;
+      var t=e.target && e.target.closest && e.target.closest(
+        SEL+' button, '+SEL+' .chip, #speedSeg button');
+      if(t){ dirty=true; save(); }
+    });
+    window.addEventListener('beforeunload',saveNow);
+    window.addEventListener('pagehide',saveNow);
+
+    var rst=document.getElementById('btnPrefReset');
+    if(rst) rst.addEventListener('click',function(ev){
+      ev.preventDefault(); ev.stopPropagation();
+      var ok=true;
+      try{ ok=window.confirm('恢复默认设置并重新载入页面？\n已保存的设置会被清除，当前模拟进度不会保留。'); }
+      catch(e){ ok=true; }
+      if(!ok) return;
+      /* 先锁住保存：否则 reload 触发的 pagehide → saveNow 会把旧状态写回来 */
+      dirty=false; applying=true;
+      try{ localStorage.removeItem(KEY); }catch(e){}
+      try{ location.reload(); }catch(e){ try{ location.href=location.href; }catch(e2){} }
+    });
+  }
+
+  function boot(){ bind(); restore(); }
+  if(document.readyState==='loading')
+    document.addEventListener('DOMContentLoaded',boot,{once:true});
+  else setTimeout(boot,0);
 })();
 </script>
 
