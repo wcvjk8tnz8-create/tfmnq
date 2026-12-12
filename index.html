@@ -13450,6 +13450,8 @@ function archive(s){
     aceByYear: (s.aceByYear && Object.keys(s.aceByYear).length)
       ? JSON.parse(JSON.stringify(s.aceByYear)) : null,
     /* ACE 按公历月份分账：年度回顾用来绘制 1–12 月月度 ACE */
+    /* 仅保存真正入账时的位置和增量，旧档案不补造。 */
+    acePoints: Array.isArray(s.acePoints) ? s.acePoints.map(p=>({...p})) : null,
     aceByMonth: (s.aceByMonth && Object.keys(s.aceByMonth).length)
       ? JSON.parse(JSON.stringify(s.aceByMonth)) : null,
     /* 自然年 × 洋区：面板本洋区 ACE 的口径，与合计同源 */
@@ -17410,6 +17412,9 @@ class Storm{
         if(kv < 34) return;
         const inc = kv*kv/10000;
         this.ace += inc;
+        if(!this.acePoints) this.acePoints = [];
+        this.acePoints.push({year:clock.year, month:clock.month, day:clock.day, hour:clock.hour,
+          lon:this.lon, lat:this.lat, ace:inc});
         const cb = this.basin || "wpac";
         this.aceByBasin[cb] = (this.aceByBasin[cb]||0) + inc;
         const cy = clock.year;
@@ -22968,7 +22973,51 @@ function xtTrimPath(tp){
   if(k < 1) return {tp:tp, xtFrom:(k < 0 ? -1 : 0)};   // 全程就是温带的（k=0）不截，否则只剩 8 点
   return {tp: tp.slice(0, Math.min(tp.length, k + XT_TAIL_MAX)), xtFrom:k};
 }
-function drawSeasonTrack(cv, Y, storms, allList, offMode){
+/* 空间归属按入账时的位置，时间按入账年月，不依赖生成地。 */
+function acePointSeason(p){
+  if(!p || !Number.isFinite(p.year) || !Number.isFinite(p.month) || p.month<1 || p.month>12 ||
+     !Number.isFinite(p.lat) || Math.abs(p.lat)>90 || !Number.isFinite(p.lon) ||
+     !Number.isFinite(p.ace) || p.ace<=0) return null;
+  return p.lat < 0 ? 'S'+(p.month>=7 ? p.year : p.year-1) : 'N'+p.year;
+}
+function seasonAcePoints(records, key){
+  const out=[];
+  for(const h of records) if(Array.isArray(h.acePoints))
+    for(const p of h.acePoints) if(acePointSeason(p)===key) out.push(p);
+  return out;
+}
+/* 固定 8 ACE 上限：像素值是各入账点 ACE 乘高斯核后的和，非网格内守恒总量。 */
+function drawAceHeatLayer(c,W,H,F,pxOf,pyOf,points,Y){
+  const w=500, h=Math.max(1,Math.round(H/W*w)), sx=w/W, sy=h/H;
+  const grid=new Float32Array(w*h), radius=18, r2=radius*radius;
+  for(const p of points){
+    const x=pxOf(p.lon)*sx, y=pyOf(p.lat)*sy;
+    const x0=Math.max(0,Math.floor(x-radius)), x1=Math.min(w-1,Math.ceil(x+radius));
+    const y0=Math.max(0,Math.floor(y-radius)), y1=Math.min(h-1,Math.ceil(y+radius));
+    for(let j=y0;j<=y1;j++) for(let i=x0;i<=x1;i++){
+      const d=(i-x)*(i-x)+(j-y)*(j-y);
+      if(d<r2) grid[j*w+i]+=p.ace*Math.exp(-4*d/r2);
+    }
+  }
+  const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+  const ctx=cv.getContext('2d'), im=ctx.createImageData(w,h);
+  const stops=[[0,245,245,245],[1,255,255,255],[2.5,255,235,0],[5,255,35,0],[8,255,0,220]];
+  let max=0;
+  for(let i=0;i<grid.length;i++){
+    const v=grid[i]; if(v>max) max=v; if(v<0.025) continue;
+    const z=Math.min(8,v); let k=1;
+    while(k<stops.length-1 && z>stops[k][0]) k++;
+    const a=stops[k-1], b=stops[k], t=Math.max(0,Math.min(1,(z-a[0])/(b[0]-a[0]))), n=i*4;
+    for(let q=1;q<=3;q++) im.data[n+q-1]=Math.round(a[q]+(b[q]-a[q])*t);
+    im.data[n+3]=Math.round(225*Math.min(1,v/0.35));
+  }
+  ctx.putImageData(im,0,0); c.save(); c.imageSmoothingEnabled=true; c.drawImage(cv,0,0,W,H);
+  c.fillStyle='rgba(4,10,18,.8)'; c.fillRect(F(8),F(4),F(385),F(35));
+  c.fillStyle='#fff'; c.font='bold '+F(14).toFixed(1)+'px sans-serif';
+  c.fillText(Y+' 风季 ACE 热力图',F(14),F(20)); c.restore();
+  window._seasonAceHeat={count:points.length,total:points.reduce((a,p)=>a+p.ace,0),max:max};
+}
+function drawSeasonTrack(cv, Y, storms, allList, offMode, heatPoints){
   if(!cv) return;
   const c = cv.getContext("2d"); if(!c) return;
   const W = cv.width, H = cv.height;
@@ -23134,6 +23183,9 @@ function drawSeasonTrack(cv, Y, storms, allList, offMode){
       c.fillStyle = "rgba(255,214,140,.95)"; c.fillText(t, tx, yTop+F(10));
     }
   }
+
+  /* 热力模式沿用同一底图、墨卡托投影和网格，但不画路径。 */
+  if(heatPoints){ drawAceHeatLayer(c, W, H, F, pxOf, pyOf, heatPoints, Y); return; }
 
   /* ---- 路径：细线 + 抽稀定位点 ---- */
   const segColor = v => sshwsJt((v||0)*MS2KT).c;
@@ -23531,7 +23583,8 @@ let _yrSelK = null, _yrSig = null, _yrUserPicked = false;
 function yrSeasonList(){
   const set = {};
   /* 跨年氣旋要讓「兩年」都出現在下拉裡，即使第二年沒有別的颱風 */
-  HIST.forEach(h=>{ seasonKeysOf(h).forEach(k=>{ set[k] = 1; }); });
+  HIST.forEach(h=>{ seasonKeysOf(h).forEach(k=>{ set[k] = 1; });
+    if(Array.isArray(h.acePoints)) h.acePoints.forEach(p=>{ const k=acePointSeason(p); if(k) set[k]=1; }); });
   set[currentSeasonKey()] = 1;
   if(_yrSelK) set[_yrSelK] = 1;
   return Object.keys(set).sort((a,b)=>{
@@ -23570,7 +23623,9 @@ function renderYrReview(force){
   const sk = seasonInfo(_yrSelK);
   const Y = sk.title;                       // 绘图标题用：2000 / 2000–2001
   /* 兩年各自收錄完整檔案與完整路徑：跨年氣旋會同時命中兩個 key */
-  const list = HIST.filter(h=>seasonKeysOf(h).indexOf(_yrSelK) >= 0);
+  const list = HIST.filter(h=>seasonKeysOf(h).indexOf(_yrSelK) >= 0 ||
+    (Array.isArray(h.acePoints) && h.acePoints.some(p=>acePointSeason(p)===_yrSelK)));
+  const heatPoints = seasonAcePoints(HIST, _yrSelK);
   if(tag) tag.textContent = (_yrSelK === cur ? "（当前模拟季）" : "（回看 "+sk.label+"）") +
                             "　"+sk.hint;
   if(!list.length){
@@ -23684,7 +23739,8 @@ function renderYrReview(force){
      吃掉弹窗的全部宽度（约 1250px），高度随之涨到约 680px，
      比夹在两栏里大得多。 */
   let mhtml = '';
-  const isMap = (_yrChart === "map" || _yrChart === "offmap");
+  const isHeat = _yrChart === "heat";
+  const isMap = (_yrChart === "map" || _yrChart === "offmap" || isHeat);
   /* 选中态用粉色渐变（与二次元主题同源），未选中的保持默认 chip */
   const ON = 'background:linear-gradient(180deg,#ffb3d6,#ff7fb4);color:#3d1229;border-color:#ffb3d6;font-weight:700';
   const chipOn = (id, on, txt, tip)=>
@@ -23695,8 +23751,9 @@ function renderYrReview(force){
     '<span style="font-size:11.5px;letter-spacing:.1em;color:#7e94a8">风季图</span>'+
     chipOn('yrChartMap',    _yrChart==="map",    '路径图',     '当年全部路径叠加 · 按实测强度着色')+
     chipOn('yrChartOffMap', _yrChart==="offmap", '官评路径图', '同一批路径，逐点换成业务定强读数 · 针眼台风整条曲线被压低')+
+    chipOn('yrChartHeat', isHeat, 'ACE 热力图', '入账点按实际位置和时间汇总')+
     chipOn('yrChartOff',    _yrChart==="off",    '官评强度图', '实测巅峰 vs 官评，逐台风对照')+
-    (isMap ?
+    (isHeat ? '<span style="font-size:11px;color:#8ee7ff">已记录 '+heatPoints.length+' 点 · ACE '+heatPoints.reduce((a,p)=>a+p.ace,0).toFixed(4)+'</span>' : isMap ?
       '<button class="chip" id="yrMapTgl" style="font-size:11px;padding:2px 9px" title="切换显示范围">'+
         (_yrMapAll ? '全部扰动' : 'TS 及以上')+'</button>'+
       '<span style="font-size:11px;color:#5d7a94">'+mapped.length+' 条'+
@@ -23706,6 +23763,7 @@ function renderYrReview(force){
     '</div>';
   mhtml += '<canvas id="yrMapCv" width="2000" height="'+(isMap?1080:760)+'" style="width:100%;height:auto;display:block;'+
     'margin-top:6px;border-radius:10px;background:#050a12;border:1px solid rgba(140,210,255,.14)"></canvas>';
+  if(isHeat) mhtml += '<div style="font-size:12px;color:#cfe3f2;margin-top:8px;line-height:1.6">热力值：入账 ACE 经空间高斯平滑后的局部叠加（非网格总量；≥8 饱和）<div style="height:12px;max-width:360px;border-radius:5px;background:linear-gradient(90deg,#ddd 0%,#fff 12.5%,#ffeb00 31.25%,#ff2300 62.5%,#ff00dc 100%)"></div><div style="display:flex;justify-content:space-between;max-width:360px;font:11px monospace"><span>0</span><span>1</span><span>2.5</span><span>5</span><span>8+</span></div><span style="color:#7f9ab5">仅含已归档、实际记录的入账点；旧档案无位置记录，不推测补造。显示合计为记录点 ACE，可能低于其他历史统计。</span>'+(!heatPoints.length?' <b>本季暂无可用入账位置记录。</b>':'')+'</div>';
   mhtml += (_yrChart === "offmap")
     ? '<div style="font-size:11px;color:#7f9ab5;margin-top:4px">颜色 = <b>官评</b>等级（非实测）：'+
       '针眼 / 极针眼被 ADT 系统性低估，整条曲线都比路径图那一版更冷色。</div>'
@@ -23802,12 +23860,28 @@ function renderYrReview(force){
      切换「TS 及以上 / 全部扰动」时强制重走一遍本函数。 */
   const tgl = $("#yrMapTgl"), mcv = document.getElementById("yrMapCv");
   if(tgl) tgl.onclick = ()=>{ _yrMapAll = !_yrMapAll; renderYrReview(true); };
+  const bH = $("#yrChartHeat");
+  if(bH) bH.onclick = ()=>{ if(_yrChart !== "heat"){ _yrChart = "heat"; renderYrReview(true); } };
   const bM = $("#yrChartMap"), bO = $("#yrChartOff"), bOM = $("#yrChartOffMap");
   if(bM)  bM.onclick  = ()=>{ if(_yrChart !== "map"){    _yrChart = "map";    renderYrReview(true); } };
   if(bOM) bOM.onclick = ()=>{ if(_yrChart !== "offmap"){ _yrChart = "offmap"; renderYrReview(true); } };
   if(bO)  bO.onclick  = ()=>{ if(_yrChart !== "off"){    _yrChart = "off";    renderYrReview(true); } };
   if(mcv){
-    if(_yrChart === "map" || _yrChart === "offmap"){
+    if(isHeat){
+      mcv.width=2000; mcv.height=1080;
+      if(heatPoints.length){
+        /* 仅用入账点确定范围，复制单点以适配现有路径投影。 */
+        const coords=heatPoints.map(p=>[p.lon,p.lat,0,"TROP"]);
+        if(coords.length===1) coords.push(coords[0].slice());
+        drawSeasonTrack(mcv,Y,[{trackPath:coords}],[],false,heatPoints);
+      }else if(mapped.length){
+        drawSeasonTrack(mcv,Y,mapped,list,false,heatPoints);
+      }else{
+        const c=mcv.getContext("2d"); c.fillStyle="#6f8ba3"; c.font="28px sans-serif";
+        c.fillText("本季暂无可用 ACE 入账位置记录",30,80);
+        window._seasonAceHeat={count:0,total:0,max:0};
+      }
+    }else if(_yrChart === "map" || _yrChart === "offmap"){
       mcv.width = 2000; mcv.height = 1080;
       drawSeasonTrack(mcv, Y, mapped, list, _yrChart === "offmap");
     }else{
