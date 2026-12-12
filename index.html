@@ -13449,6 +13449,9 @@ function archive(s){
     /* ACE 按自然年分账：跨年台风两年各持一段，档案据此分列显示 */
     aceByYear: (s.aceByYear && Object.keys(s.aceByYear).length)
       ? JSON.parse(JSON.stringify(s.aceByYear)) : null,
+    /* ACE 按公历月份分账：年度回顾用来绘制 1–12 月月度 ACE */
+    aceByMonth: (s.aceByMonth && Object.keys(s.aceByMonth).length)
+      ? JSON.parse(JSON.stringify(s.aceByMonth)) : null,
     /* 自然年 × 洋区：面板本洋区 ACE 的口径，与合计同源 */
     aceByBasinYear: (s.aceByBasinYear && Object.keys(s.aceByBasinYear).length)
       ? JSON.parse(JSON.stringify(s.aceByBasinYear)) : null,
@@ -17412,6 +17415,11 @@ class Storm{
         const cy = clock.year;
         if(!this.aceByYear) this.aceByYear = {};
         this.aceByYear[cy] = (this.aceByYear[cy]||0) + inc;
+        /* 公历年月分账：key 为 YYYY-MM，跨年台风自然拆到两年两月 */
+        if(!this.aceByMonth) this.aceByMonth = {};
+        const cm = String(clock.month).padStart(2, "0");
+        const ym = String(cy)+"-"+cm;
+        this.aceByMonth[ym] = (this.aceByMonth[ym]||0) + inc;
         /* 年 × 洋区：面板「本洋区」只认本年段，跨年前攒的不带过来 */
         if(!this.aceByBasinYear) this.aceByBasinYear = {};
         if(!this.aceByBasinYear[cy]) this.aceByBasinYear[cy] = {};
@@ -23589,6 +23597,26 @@ function renderYrReview(force){
           '</b> 个　登陆 <b>'+lf+'</b> 次　ACE <b>'+ace.toFixed(2)+'</b></div>';
   html += '<div>累计损失 <b style="color:#ffd08a">'+usdStr(loss)+'</b>　死亡 <b style="color:#ff7a7a">'+
           dth.toFixed(0)+'</b> 人</div>';
+  /* 月度 ACE：按实际 6 小时报点所属的公历年月统计，避免把跨月台风
+     的全部能量错误归到生成月。北半球年为 1–12 月，南半球季为 7 月–次年 6 月。 */
+  {
+    const south = !!sk.south, sy = sk.start;
+    const months = south ? [7,8,9,10,11,12,1,2,3,4,5,6] : [1,2,3,4,5,6,7,8,9,10,11,12];
+    const monNames = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+    const vals = months.map(function(m,ix){
+      const yy = south ? (m >= 7 ? sy : sy+1) : sy;
+      const key = String(yy)+'-'+String(m).padStart(2,'0');
+      return list.reduce(function(a,h){ return a + ((h.aceByMonth && h.aceByMonth[key]) || 0); },0);
+    });
+    const maxM = Math.max.apply(null, vals.concat([0.0001]));
+    const monthTotal = vals.reduce((a,b)=>a+b,0);
+    const hasMonthly = list.some(h=>h.aceByMonth && Object.keys(h.aceByMonth).length);
+    html += '<div style="margin-top:10px;padding:9px 10px 8px;border:1px solid rgba(140,210,255,.14);border-radius:10px;background:rgba(255,255,255,.025)">';
+    html += '<div style="font-size:12px;color:#8ee7ff;margin-bottom:7px">月度 ACE <span style="font-size:10.5px;color:#7f9ab5">（'+(south?'7月 → 次年6月':'1月 → 12月')+'）</span></div>';
+    html += '<div style="display:grid;grid-template-columns:repeat(12,minmax(24px,1fr));gap:4px;align-items:end;height:92px">';
+    vals.forEach(function(v,ix){ var hp=Math.max(2,Math.round(v/maxM*62)); html += '<div style="height:88px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px"><span style="font:10px ui-monospace,Menlo,monospace;color:#cfe3f2">'+v.toFixed(2)+'</span><i title="'+(south?(monNames[months[ix]-1]||months[ix]+'月'):monNames[ix])+' ACE '+v.toFixed(2)+'" style="display:block;width:100%;height:'+hp+'px;min-height:2px;border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,#ff78b7,#8ee7ff)"></i><span style="font-size:10px;color:#7f9ab5">'+(south?(monNames[months[ix]-1]||months[ix]+'月'):monNames[ix])+'</span></div>'; });
+    html += '</div><div style="margin-top:6px;font-size:11px;color:#7f9ab5">月度合计 <b style="color:#cfe3f2">'+monthTotal.toFixed(2)+'</b>'+(hasMonthly?'':'　（旧档案没有月度分账，重新生成的台风才会显示）')+'</div></div>';
+  }
   if(st) html += '<div>最强：<b style="color:'+st.color+'">'+shownName(st)+'</b>　'+
                  toKt(st.peak)+' kt　'+st.minP.toFixed(0)+' hPa　'+
                  '<span style="color:#8ee7ff">官评 '+(st.officialKt || toKt(st.peak))+' kt</span></div>';
