@@ -26319,7 +26319,7 @@ function cloudField(r, ang, g){
       const uEff = u / Math.max(0.55, wob);
       if(uEff > 0.86) v += clamp((uEff - 0.86)/0.22, 0, 1)*rag*0.60;
       /* ② 眼腔内的低云絮 / 卷入云带：细碎条纹，不是整片白 */
-      const thR = ang*(g.sn||1) + Math.log(Math.max(rel, 0.30))*3.1 + rotP*(g.sn||1);
+      const thR = ang*(g.sn||1) - Math.log(Math.max(rel, 0.30))*3.1 + rotP*(g.sn||1);
       const streak = 0.5 + 0.5*Math.sin(thR*3.0 + 2.2*Math.sin(ang*2 + ph));
       const flakes = 0.5 + 0.5*Math.sin(ang*11 + rr*0.21 + ph*3)*Math.cos(ang*7 - rr*0.13);
       v += rag*(0.15*streak*(0.35 + 0.65*u) + 0.07*flakes);
@@ -26354,7 +26354,7 @@ function cloudField(r, ang, g){
        相位与主旋臂同源（对数螺旋），故条纹必然沿旋臂走。
        ================================================================ */
     if(eyeRollK > 0.02){
-      const thB = ang*(g.sn||1) + Math.log(Math.max(rr/Math.max(g.rmw, 8), 0.35))*2.55 + rotP*sn;
+      const thB = ang*(g.sn||1) - Math.log(Math.max(rr/Math.max(g.rmw, 8), 0.35))*2.55 + rotP*sn;
       const roll = 0.5 + 0.5*Math.sin(thB*2.0);
       v += eyeRollK*0.52*roll*(0.25 + 0.75*u);
     }
@@ -26538,7 +26538,7 @@ function cloudField(r, ang, g){
   const thJit = dis*2.6*_vnoise(Math.cos(ang)*3.1 + 5.5, Math.sin(ang)*3.1 + rel*0.55 - 2.2);
   /* 雨带缠身：缠绕系数随 wrapK 增大 → 旋臂绕得更密（Toraji 型） */
   const wrap = clamp(g.wrapK === undefined ? 1 : g.wrapK, 0.72, 1.60);
-  const th = ang*sn + Math.log(Math.max(rel, 0.35))*(2.55 - 1.05*dis)*wrap + thJit + rotP*sn;
+  const th = ang*sn - Math.log(Math.max(rel, 0.35))*(2.55 - 1.05*dis)*wrap + thJit + rotP*sn;
   /* 主旋臂（2 条）+ 次级旋臂（3 条）+ <b>臂间薄云底</b>。
      此前 band 在臂间恒为 0，外围只剩零星卷云 → 出现大片晴空缝。
      实测台风的雨带之间是<b>层积云与消散中的碎云</b>，不是干净晴空。 */
@@ -26858,7 +26858,8 @@ function satCloudSignal(r, ang, g, cl){
   const ux = Math.cos(ang)*r, uy = Math.sin(ang)*r;
   const seed = ((R34*0.013 + rmw*0.071 + (g.vmax||60)*0.019) % 97) + 3.1;
   const rad = Math.max(r/rmw, 0.28);
-  const twist = sn*(1.35*Math.log(0.28 + rad) - (g.rot||0)*0.18);
+  /* 旋臂手性：与 cloudField 同向（北半球把旋臂向外顺时针甩开 / 向内逆时针卷入） */
+  const twist = sn*((g.rot||0)*0.18 - 1.35*Math.log(0.28 + rad));
   const cs = Math.cos(twist), ss = Math.sin(twist);
   const tx = (cs*ux - ss*uy)/(R34*0.24), ty = (ss*ux + cs*uy)/(R34*0.24);
   const n1 = _fbm5n(tx*0.60 + seed, ty*0.60 - seed*0.7);
@@ -27069,7 +27070,7 @@ const GL_FS = [
 "                            + 0.07*sin(9.0*ang + ph*0.6));",
 "      float uEff = u/max(0.55, wob);",
 "      if(uEff > 0.86) v += clamp((uEff-0.86)/0.22, 0.0, 1.0)*rag*0.60;",
-"      float thR = ang*uSn + log(max(rel, 0.30))*3.1 + uRotP*uSn;",
+"      float thR = ang*uSn - log(max(rel, 0.30))*3.1 + uRotP*uSn;",
 "      float streak = 0.5 + 0.5*sin(thR*3.0 + 2.2*sin(ang*2.0 + ph));",
 "      float flakes = 0.5 + 0.5*sin(ang*11.0 + rr*0.21 + ph*3.0)*cos(ang*7.0 - rr*0.13);",
 "      v += rag*(0.15*streak*(0.35 + 0.65*u) + 0.07*flakes);",
@@ -27083,7 +27084,7 @@ const GL_FS = [
 "    if(dph > 0.02) v += dph*0.18*pow(u, 3.2);",
 "    /* 卷眼（Banding Eye）：眼腔内螺旋云带卷入，不是干净的空洞 */",
 "    if(eyeRollK > 0.02){",
-"      float thB = ang*uSn + log(max(rel, 0.35))*2.55 + uRotP*uSn;",
+"      float thB = ang*uSn - log(max(rel, 0.35))*2.55 + uRotP*uSn;",
 "      float roll = 0.5 + 0.5*sin(thB*2.0);",
 "      v += eyeRollK*0.58*roll*(0.30 + 0.70*u);",
 "    }",
@@ -27160,7 +27161,7 @@ const GL_FS = [
 "  float thJit = dis*2.6*vnoise(vec2(cos(ang)*3.1 + 5.5, sin(ang)*3.1 + rel*0.55 - 2.2));",
     /* 雨带缠身：缠绕系数随 uWrap 增大 → 旋臂绕得更密（Toraji 桃芝 型） */
     "  float wrap = clamp(uWrap, 0.72, 1.65);",
-    "  float th = ang*uSn + log(max(rel, 0.35))*(2.55 - 1.05*dis)*wrap + thJit + uRotP*uSn;",
+    "  float th = ang*uSn - log(max(rel, 0.35))*(2.55 - 1.05*dis)*wrap + thJit + uRotP*uSn;",
 "  float band = 0.52*(0.5 + 0.5*sin(th*2.0)) + 0.30*(0.5 + 0.5*sin(th*3.0 - 1.1)) + 0.14;",
 "  float cdoStri0 = 0.86 + 0.14*(0.65*(0.5 + 0.5*sin(th*2.0)) + 0.35*(0.5 + 0.5*sin(th*3.0 - 1.1)));",
 "  /* 环状化收敛：与 CPU 版同源。此前 GLSL 无此步，WebGL 设备上 CDO 照样毛糙 */",
