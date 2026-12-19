@@ -19960,7 +19960,7 @@ function liveCloudTex(s, R){
       /* 模拟云图：NRL 增强红外着色（与巅峰云图同一套云顶亮温色标）*/
       const sig = satCloudSignal(r, ang, g, cl);
       if(!(sig > 0.012)) continue;
-      const q = satNRLRGB(sig, kt);
+      const q = satBWRGB(sig, kt);
       const al = Math.round(255*sstep(0.012, 0.20, sig));
       if(al < 4) continue;
       const i = (y*S + x)*4;
@@ -26865,13 +26865,17 @@ function satCloudSignal(r, ang, g, cl){
   const n2 = _fbm5n(tx*1.70 + 7.3, ty*1.70 - 2.1);
   const n3 = _fbm5n(ux/(R34*0.075) + seed*2.1, uy/(R34*0.075) - seed);
   const cluster = sstep(0.11, 0.40, n1 + 0.24*(n2 - 0.25));
-  const outer = sstep(R34*0.42, R34*0.95, r);
-  const holes = 1 - 0.62*outer*(1 - cluster);
-  let sig = cl*(0.34 + 0.82*cluster + 0.30*(n2 - 0.25))*holes;
-  sig += 0.22*cl*sstep(0.28, 0.52, n2);
-  sig += (n3 - 0.25)*0.17*Math.min(1, cl*2)*(0.40 + 0.60*cluster);
-  sig = sstep(0.12, 0.52, sig)*0.88;
-  return clamp(sig, 0, 0.88);
+  const outer = sstep(R34*0.32, R34*0.88, r);
+  const holes = 1 - 0.58*outer*(1 - cluster);
+  /* 内核 CDO 保持密实（强台风的中心云盾），外围才打散成对流团 */
+  let sig = cl*(0.62 + 0.42*cluster + 0.28*(n2 - 0.25))*holes;
+  sig += 0.20*cl*sstep(0.28, 0.52, n2)*(0.4 + 0.6*outer);
+  sig += (n3 - 0.25)*0.16*Math.min(1, cl*2)*(0.40 + 0.60*cluster);
+  sig = sstep(0.10, 0.50, sig)*0.90;
+  /* 云顶内部的对流塔 / 上升气流纹理（避免 CDO 一片死白） */
+  const tex = (n2 - 0.25)*1.15 + (n3 - 0.25)*0.75;
+  sig = sig*(1 + 0.42*tex);
+  return clamp(sig, 0, 0.96);
 }
 function satNRLTemp(sig, wind){
   const ramp01 = (a,b,x)=>clamp((x-a)/(b-a), 0, 1);
@@ -26885,6 +26889,24 @@ function satNRLTemp(sig, wind){
 }
 function satNRLRGB(sig, wind){
   return nrlColor(satNRLTemp(sig, wind));
+}
+/* ==================================================================
+   IR-BW（红外黑白）云图着色：冷云顶越白，晴空暗灰，眼区暗洞
+   ==================================================================
+   参考站默认卫星色标之一（IR-BW / NRL / BD 三选一，现用 IR-BW）：
+   · 云顶越冷（sig 越大）→ 灰阶越亮，对流塔近纯白
+   · 晴空 → 深灰近黑（约 #181818）
+   · 薄云 / 暖云边 → 中灰，形成自然的明暗过渡
+   ================================================================== */
+function satBWRGB(sig, wind){
+  const q = clamp(sig/0.90, 0, 1);
+  const v = 30 + 222*Math.pow(q, 0.82);
+  return [v, v, v];
+}
+function satBWColorT(T){
+  const q = clamp((28 - T)/118, 0, 1);
+  const v = 30 + 222*Math.pow(q, 0.82);
+  return [v, v, v];
 }
 /* ==================================================================
    云系渲染：<b>WebGL 片元着色器</b>（不再逐像素 CPU 光栅）
@@ -27659,16 +27681,16 @@ function drawPeakSatNRL(c, W, H, F, cx, cy, km1, g, snap, h, ercMode){
       const px = (x + 0.5)*sx;
       const dx = (px - cx)/km1, dy = (py - cy)/km1;
       const r = Math.hypot(dx, dy);
-      /* 晴空：NRL 灰（约 #606060）带大尺度轻微起伏 */
+      /* 晴空：IR-BW 深灰（约 #181818）带大尺度轻微起伏 */
       const bgv = _vnoise(px*0.0032 + seed, py*0.0032 - seed);
-      let R = 96 + (bgv - 0.25)*44, G = R, B = R;
+      let R = 24 + (bgv - 0.25)*22, G = R, B = R;
       if(r < Rlim){
         const ang = Math.atan2(dy, dx);
         const cl = cloudField(r, ang, g);
         if(cl > 0.015){
           const sig = satCloudSignal(r, ang, g, cl);
           if(sig > 0.012){
-            const q = satNRLRGB(sig, wind);
+            const q = satBWRGB(sig, wind);
             const a = sstep(0.012, 0.20, sig);     // 薄云边缘半透出晴空灰
             R = R + (q[0] - R)*a; G = G + (q[1] - G)*a; B = B + (q[2] - B)*a;
           }
@@ -27737,7 +27759,7 @@ function drawPeakSat(h, snapOvr, ercMode){
   drawGeoGrid(c, F);
   drawGeoScale(c, F, snap);
   /* ---- 色标 ---- */
-  drawGeoBar(c, F, [-90,-75,-60,-45,-30,-15,0,15,28], v=>nrlColor(v), "云顶亮温 ℃");
+  drawGeoBar(c, F, [-90,-75,-60,-45,-30,-15,0,15,28], v=>satBWColorT(v), "云顶亮温 ℃");
   /* ---- 信息头 ---- */
   const sb = SAT_OF_BASIN[snap.basin] || SAT_OF_BASIN.world;
   const nm = shownNameU(h);
@@ -27747,7 +27769,7 @@ function drawPeakSat(h, snapOvr, ercMode){
   drawGeoHeader(c, F,
     [sb[0]+"  "+sb[1], snapTimeStr(snap),
      ercMode ? "眼壁置换期　<b>双眼墙</b>（内眼 + 外眼壁环 + 护城河）"
-             : "NRL 增强红外　卫星云图"],
+             : "IR-BW 红外灰度　卫星云图"],
     nm+" ("+no+")",
     Math.round(g0.vmax)+" kt　"+Math.round(snap.p||0)+" hPa　"+
     Math.abs(snap.lat).toFixed(1)+"°"+(snap.lat>=0?"N":"S")+" "+
@@ -27756,9 +27778,9 @@ function drawPeakSat(h, snapOvr, ercMode){
   {
     let note = ercMode
       ? "眼壁置换期：内眼 + 内眼壁 + 护城河 + 外眼壁环（同心双眼墙）"
-      : "NRL 增强红外：晴空灰 · 暖边白 · 冷云顶 青蓝→绿→红→黄";
+      : "IR-BW 红外灰度：冷云顶越白 · 晴空暗灰 · 眼区暗洞";
     if(g.asym > 0.01) note += "　·　"+shearTypeName(g.shearDir)+" 下切侧外扩 +"+(g.asym*100).toFixed(0)+"%";
-    stProFooter(c,W,H,note,[["云顶亮温增强 (NRL)","#8ee7ff"],["对流团 / 螺旋雨带","#b6f08a"]]);
+    stProFooter(c,W,H,note,[["云顶亮温 IR-BW","#e8f4ff"],["冷云顶 = 亮白","#b6f08a"]]);
   }
 }
 /* ==================================================================
@@ -29565,7 +29587,7 @@ const ST_VIEW_TITLE = {
   track: "完整移动路径（墨卡托 · 按 SSHWS 等级着色 · 每 6h 定位）",
   offtrack: "官评路径图（每 6h 报点换成业务定强读数 · 颜色 = 官评等级，非实测）",
   fcst:  "路径概率预报图（最长 72h · 8K 卫星底图 · 连续误差锥 · 集合成员）",
-  sat:   "巅峰云图（NRL 增强红外卫星云图 · 云顶亮温着色 · 对流团 / 螺旋雨带）",
+  sat:   "巅峰云图（IR-BW 红外灰度卫星云图 · 云顶亮温 · 对流团 / 螺旋雨带）",
   vis:   "巅峰可见光云图 VIS（云顶反照率 · 依赖日照）",
   wind:  "巅峰时刻风场（模拟雷达 / 风矢量）",
   pres:  "巅峰时刻气压场（等压线 hPa）",
