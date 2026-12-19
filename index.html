@@ -23579,6 +23579,68 @@ function currentSeasonKey(){
   if(SH_BASINS.indexOf(env.basin) < 0) return "N"+clock.year;
   return "S" + (clock.month >= 7 ? clock.year : clock.year - 1);
 }
+/* ================================================================
+   月度最强：按公历年月统计「当月巅峰最强的台风」与「当月最强登陆」
+   ================================================================
+   · 最强台风：取台风巅峰所在年月 —— 优先用 best track 里 pk 标记的
+     那一格（bornAbsH + bt[i].t）；旧档案没有 bt 时退回 trackPath 最高点，
+     再退回生成年月。
+   · 最强登陆：遍历 landings，t 为 "YYYY-MM-DD HH:00"，按年月归月。
+   ================================================================ */
+function _ymKeyAbs(absH){
+  if(absH === null || absH === undefined || !isFinite(absH)) return null;
+  const d = new Date(absH * 3600000);
+  if(!isFinite(d.getTime())) return null;
+  return d.getUTCFullYear() + "-" + String(d.getUTCMonth()+1).padStart(2, "0");
+}
+function peakMonthKey(h){
+  if(h.bornAbsH !== null && h.bornAbsH !== undefined && isFinite(h.bornAbsH)){
+    if(h.bt && h.bt.length){
+      let i = (typeof h.btPkIdx === "number" && h.bt[h.btPkIdx]) ? h.btPkIdx : -1;
+      if(i < 0){
+        let bv = -1;
+        for(let k=0;k<h.bt.length;k++){
+          if(h.bt[k].nat === "XT") continue;
+          if((h.bt[k].v||0) > bv){ bv = h.bt[k].v||0; i = k; }
+        }
+      }
+      if(i >= 0 && h.bt[i] && typeof h.bt[i].t === "number")
+        return _ymKeyAbs(h.bornAbsH + h.bt[i].t);
+    }
+    if(h.trackPath && h.trackPath.length){
+      let j = 0, mv = -1;
+      for(let q=0;q<h.trackPath.length;q++){
+        if((h.trackPath[q][2]||0) > mv){ mv = h.trackPath[q][2]||0; j = q; }
+      }
+      if(h.trackT && typeof h.trackT[j] === "number")
+        return _ymKeyAbs(h.bornAbsH + h.trackT[j]);
+      if(typeof h.lifeH === "number") return _ymKeyAbs(h.bornAbsH + h.lifeH*0.5);
+    }
+  }
+  if(h.genYear) return h.genYear + "-" + String(h.genMonth || 1).padStart(2, "0");
+  return null;
+}
+function landingKt(L){
+  if(!L) return 0;
+  if(typeof L.kt === "number" && isFinite(L.kt)) return L.kt;
+  return Math.round((L.v || 0) * MS2KT);
+}
+function landingMonthKey(L){
+  const t = (L && typeof L.t === "string") ? L.t : "";
+  const m = t.match(/^(\d{4})-(\d{1,2})/);
+  return m ? (m[1] + "-" + String(+m[2]).padStart(2, "0")) : null;
+}
+function strongestLandingOf(list){
+  let best = null;
+  (list || []).forEach(function(h){
+    (h.landings || []).forEach(function(L){
+      if(!L) return;
+      const kt = landingKt(L);
+      if(!best || kt > best.kt) best = {h:h, L:L, kt:kt};
+    });
+  });
+  return best;
+}
 let _yrSelK = null, _yrSig = null, _yrUserPicked = false;
 function yrSeasonList(){
   const set = {};
@@ -23672,9 +23734,58 @@ function renderYrReview(force){
     vals.forEach(function(v,ix){ var hp=Math.max(2,Math.round(v/maxM*62)); html += '<div style="height:88px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px"><span style="font:10px ui-monospace,Menlo,monospace;color:#cfe3f2">'+v.toFixed(2)+'</span><i title="'+(south?(monNames[months[ix]-1]||months[ix]+'月'):monNames[ix])+' ACE '+v.toFixed(2)+'" style="display:block;width:100%;height:'+hp+'px;min-height:2px;border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,#ff78b7,#8ee7ff)"></i><span style="font-size:10px;color:#7f9ab5">'+(south?(monNames[months[ix]-1]||months[ix]+'月'):monNames[ix])+'</span></div>'; });
     html += '</div><div style="margin-top:6px;font-size:11px;color:#7f9ab5">月度合计 <b style="color:#cfe3f2">'+monthTotal.toFixed(2)+'</b>'+(hasMonthly?'':'　（旧档案没有月度分账，重新生成的台风才会显示）')+'</div></div>';
   }
+  /* ---- 月度最强：每月巅峰最强台风 + 当月最强登陆 ---- */
+  {
+    const south = !!sk.south, sy = sk.start;
+    const months = south ? [7,8,9,10,11,12,1,2,3,4,5,6] : [1,2,3,4,5,6,7,8,9,10,11,12];
+    const monNames = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+    const ymOf = m => (south ? (m >= 7 ? sy : sy+1) : sy) + '-' + String(m).padStart(2,'0');
+    const rows = months.map(function(m){
+      const key = ymOf(m);
+      let pk = null, lf = null;
+      list.forEach(function(h){
+        if(peakMonthKey(h) === key && (!pk || (h.peak||0) > (pk.peak||0))) pk = h;
+        (h.landings || []).forEach(function(L){
+          if(landingMonthKey(L) !== key) return;
+          const kt = landingKt(L);
+          if(!lf || kt > lf.kt) lf = {h:h, L:L, kt:kt};
+        });
+      });
+      return {m:m, key:key, pk:pk, lf:lf};
+    });
+    const anyRow = rows.some(r => r.pk || r.lf);
+    const mono2 = 'font-family:ui-monospace,Menlo,monospace';
+    html += '<div style="margin-top:8px;padding:9px 10px 8px;border:1px solid rgba(140,210,255,.14);border-radius:10px;background:rgba(255,255,255,.025)">';
+    html += '<div style="font-size:12px;color:#8ee7ff;margin-bottom:6px">月度最强 <span style="font-size:10.5px;color:#7f9ab5">（每月巅峰最强台风 · 当月最强登陆）</span></div>';
+    html += '<div style="display:grid;grid-template-columns:38px minmax(0,1.1fr) minmax(0,1.4fr);gap:4px 8px;align-items:center;font-size:11.5px">';
+    html += '<span style="color:#7e94a8;font-size:10.5px">月份</span><span style="color:#7e94a8;font-size:10.5px">最强台风</span><span style="color:#7e94a8;font-size:10.5px">最强登陆</span>';
+    rows.forEach(function(r){
+      html += '<span style="color:#7f9ab5;'+mono2+'">'+monNames[r.m-1]+'</span>';
+      if(r.pk){
+        html += '<span class="hitem" data-id="'+histId(r.pk)+'" style="cursor:pointer;display:flex;gap:5px;align-items:baseline;min-width:0">'+
+          '<b style="color:'+r.pk.color+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+shownName(r.pk)+'</b>'+
+          '<span style="'+mono2+';color:#c2d0dc;white-space:nowrap">'+toKt(r.pk.peak)+' kt</span></span>';
+      } else html += '<span style="color:#3f5265">—</span>';
+      if(r.lf){
+        html += '<span class="hitem" data-id="'+histId(r.lf.h)+'" style="cursor:pointer;display:flex;gap:5px;align-items:baseline;min-width:0">'+
+          '<b style="color:'+r.lf.h.color+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+shownName(r.lf.h)+'</b>'+
+          '<span style="color:#c8954a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+String(r.lf.L.c||'—')+'</span>'+
+          '<span style="'+mono2+';color:#ffb0a0;white-space:nowrap">'+Math.round(r.lf.kt)+' kt</span></span>';
+      } else html += '<span style="color:#3f5265">—</span>';
+    });
+    html += '</div>';
+    if(!anyRow) html += '<div style="margin-top:5px;font-size:10.5px;color:#7f9ab5">本季档案没有可用的巅峰时刻或登陆记录（旧档案可能缺少 best track）。</div>';
+    html += '</div>';
+  }
   if(st) html += '<div>最强：<b style="color:'+st.color+'">'+shownName(st)+'</b>　'+
                  toKt(st.peak)+' kt　'+st.minP.toFixed(0)+' hPa　'+
                  '<span style="color:#8ee7ff">官评 '+(st.officialKt || toKt(st.peak))+' kt</span></div>';
+  {
+    const lfTop = strongestLandingOf(list);
+    if(lfTop) html += '<div>最强登陆：<b style="color:'+lfTop.h.color+'">'+shownName(lfTop.h)+'</b>　'+
+      String(lfTop.L.c||'')+'　<b style="color:#ffb0a0">'+Math.round(lfTop.kt)+' kt</b>'+
+      (lfTop.L.t ? '　<span style="color:#7f9ab5;font-size:11px">'+lfTop.L.t+'</span>' : '')+'</div>';
+  }
   /* ---- 风季平均强度 ----
      官评必须先经 histOfficialAll 落定：未归档过官评的条目 officialKt 还是
      null，直接 reduce 会被当成 0 把平均值拉垮。
