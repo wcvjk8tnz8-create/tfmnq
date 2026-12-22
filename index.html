@@ -380,23 +380,23 @@ body.portrait .mbox{width:96%;max-height:82%}
 #modalList .mbox{width:min(1460px,97%);max-height:94%}
 #modalList .mbody{padding:15px 20px}
 #modalStorm .mbody{padding:15px 18px}
-/* 台风回顾 · 贴吧暖心分析（预览版 / 正式版） */
-#stWarm{margin-top:16px}
-#stWarmBody{
-  background:linear-gradient(180deg,#fff,#fff3fa)!important;
+/* 台风回顾 · Owen 式分析（独立气压口径） */
+#stOwen{margin-top:16px}
+#stOwenBody{
+  background:linear-gradient(180deg,#fff,#f1f7ff)!important;
   border:2px solid var(--moe-line)!important;border-radius:18px!important;
   padding:13px 16px;font-size:12px;line-height:1.85;color:var(--moe-ink2)!important;
-  box-shadow:0 5px 0 rgba(255,178,214,.28)
+  box-shadow:0 5px 0 rgba(150,198,255,.28)
 }
-#stWarmBody .wBig{font-size:19px;font-weight:800;color:#c2437f!important;font-family:var(--moe-font)!important}
-#stWarmBody .wKv{display:flex;flex-wrap:wrap;gap:5px 18px;margin:7px 0}
-#stWarmBody .wKv b{color:#7a3fa8!important}
-#stWarmBody .wBar{height:9px;border-radius:999px;background:#ffe4f1;overflow:hidden;margin:7px 0 3px;border:1px solid var(--moe-line)}
-#stWarmBody .wBar i{display:block;height:100%;background:linear-gradient(90deg,#ffb0d8,#ff7ab8)}
-#stWarmBody .wNote{font-size:11px;color:var(--moe-ink3)!important;line-height:1.7}
-#stWarmTabs .chip{font-size:12.5px;padding:4px 13px}
-#stWarmTabs .chip.on{background-image:linear-gradient(180deg,#e8579b,#c03a78)!important;
-  text-shadow:0 1px 2px rgba(120,20,70,.55)!important}
+#stOwenBody .wBig{font-size:19px;font-weight:800;color:#2f6fc4!important;font-family:var(--moe-font)!important}
+#stOwenBody .wKv{display:flex;flex-wrap:wrap;gap:5px 18px;margin:7px 0}
+#stOwenBody .wKv b{color:#3a5ea8!important}
+#stOwenBody .wBar{height:9px;border-radius:999px;background:#dcecff;overflow:hidden;margin:7px 0 3px;border:1px solid var(--moe-line)}
+#stOwenBody .wBar i{display:block;height:100%;background:linear-gradient(90deg,#8ed0ff,#4a86e8)}
+#stOwenBody .wNote{font-size:11px;color:var(--moe-ink3)!important;line-height:1.7}
+#stOwenBody .wFormula{font-family:ui-monospace,Menlo,monospace;font-size:11px;
+  background:rgba(60,110,190,.08);border:1px solid rgba(90,150,230,.25);border-radius:9px;
+  padding:7px 9px;margin:7px 0;line-height:1.8;color:#244b86!important}
 body.portrait #modalStorm .mbox{width:98%;max-height:88%}
 body.portrait #modalList .mbox{width:98%;max-height:90%}
 body.portrait .mbody{padding:13px 15px}
@@ -1179,6 +1179,15 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
               城市、图标与标签 —— 风季动画的干净画法。
               回顾面板的巅峰云图／IR／气压图仍可单独查看，控制台也可设
               <code>RENDER_MODE="icon"</code>。
+            </div>
+            <div class="chips" style="margin-top:8px;align-items:center">
+              <span style="font-size:11.5px;color:#9fb4c6;letter-spacing:.06em">IR palette</span>
+              <select id="irPalette" style="background:#16222e;color:#dceaf6;border:1px solid #35495c;border-radius:6px;padding:5px 8px;font-size:12px">
+                <option value="irbw">IR-BW</option>
+                <option value="nrl">NRL</option>
+                <option value="bd">BD</option>
+              </select>
+              <span id="irPalState" style="font-size:11px;color:#8ee7ff">巅峰云图色标</span>
             </div>
           </div>
           <div class="grp">
@@ -2369,7 +2378,12 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
               <div class="chip on" data-layer="cloudTex">真实云纹理</div>
               <div class="chip" data-layer="night">日夜（晨昏线）</div>
               <div class="chip on" data-layer="trueColor">云图真实色彩（隐藏海温/风切色块）</div>
+              <div class="chip" data-layer="aceHeat">ACE 热力图（6h 入账点密度）</div>
             </div>
+            <div class="hint" style="margin-top:8px"><b>ACE 热力图</b>：把每 6 小时真正入账的
+              <b>ACE 报点</b>（含首次达 TS 强度那一点）按位置做核密度平滑，显示为蓝→青→黄→橙→红的热力带；
+              口径与「本季 ACE / 月度 ACE / 年鉴」完全同源，按<b>当前显示年份</b>取点，跨年台风自动拆到两年。
+              纯渲染层，不摇随机数、不动物理与档案；默认关闭。</div>
           </div>
           <div class="grp">
             <div class="t">STORM_INC 参考 · 环境与数据流</div>
@@ -2388,7 +2402,13 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
               <button class="mini" id="btnQuad">象限 四象限风圈 关</button>
               <button class="mini" id="btnExPurple">EX 紫色 开</button>
               <button class="mini" id="btnSiReset">复位 三项归零</button>
+              <button class="mini" id="btnKt1000">1000kt 模式 关</button>
             </div>
+            <div class="hint" style="margin:0 0 8px 0"><b>1000kt 模式</b>：逆天档。开启后强度硬上限由 194 kt 提到 <b>1000 kt</b>，
+              场上气旋按模拟小时向 1000 kt 追近，两条强度修改器上限同步放开；
+              有活跃气旋时每 1 现实秒累计损失约 <b>50 亿美元</b>
+              （风季动画 HUD 的损失条与数值直接可见，与倍速无关、暂停即停）。
+              损失同时记到该气旋档案与年度账目。关闭时所有物理、随机序列与损失逐位不变。</div>
             <div style="font-size:11.5px;letter-spacing:.14em;color:#7e94a8;margin:4px 0 5px 2px">ATCF DATA STREAM · 巅峰前后 8 条报点</div>
             <pre id="atcfStream" style="background:#060d16;border:1px solid rgba(140,210,255,.18);border-radius:8px;
               padding:8px 10px;margin:0 0 8px 0;color:#8ee7ff;font:11px/1.55 ui-monospace,Menlo,Consolas,monospace;
@@ -2533,10 +2553,20 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
           <button class="chip" data-v="irott" title="过冲顶增强：≤−85℃（CDG）转白高亮">IR-OTT</button>
           <button class="chip" data-v="irrammb" title="CIRA/RAMMB「Fire & Ice」增强色标">IR-RAMMB</button>
           <button class="chip" data-v="erc" title="眼壁置换期的同心双眼墙（仅发生过置换的台风有）">双眼墙</button>
+          <button class="chip" data-v="dias" title="DIAS 诊断：BAND14 增强 + Wind / Pres / ACE 曲线 + WMG 环罩计数（版式参考 archive.dapiya.cn）">DIAS 诊断</button>
           <span style="flex:1"></span>
           <button class="chip" data-zoom="out" title="缩小视野（看得更广）">－</button>
           <button class="chip" data-zoom="rst" title="恢复默认视野">视野 <b id="stZoomLb">1.0×</b></button>
           <button class="chip" data-zoom="in" title="放大（看清针眼）">＋</button>
+        </div>
+        <div id="stIrBar" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 8px 2px">
+          <span style="font-size:11px;color:#7f9ab5;letter-spacing:.10em">IR palette</span>
+          <div id="stIrChips" class="chips" style="display:flex;gap:5px">
+            <button class="chip on" data-pal="irbw" title="红外黑白：冷云顶越白，晴空暗灰，眼区暗洞">IR-BW</button>
+            <button class="chip" data-pal="nrl" title="NRL 增强红外：青蓝→绿→红→黄分段色标">NRL</button>
+            <button class="chip" data-pal="bd" title="Dvorak BD 离散灰阶：眼温与冷云环温差定强">BD</button>
+          </div>
+          <span style="font-size:11px;color:#6f8aa0">· 点选即时切换巅峰云图</span>
         </div>
         <div id="stViewTitle" style="font-size:11.5px;letter-spacing:.14em;color:#7e94a8;margin:0 0 6px 2px">巅峰时刻风场（模拟雷达 / 风矢量）</div>
         <!-- ============================================================
@@ -2567,19 +2597,13 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
         <div style="font-size:11.5px;letter-spacing:.14em;color:#7e94a8;margin:16px 0 6px 2px">强度变化（风速 kt ／ 海平面气压 hPa）</div>
         <canvas id="stCurve" width="1240" height="640"
           style="width:100%;height:auto;display:block;border-radius:12px;background:#050a12;border:1px solid rgba(140,210,255,.14)"></canvas>
-        <!-- 贴吧暖心分析：台风吧独有口径。预览版只算 TD→实测的降压；
-             正式版按暖心纯度对实测 hPa 做 ± 修正后反推强度。 -->
-        <div id="stWarm">
+        <!-- Owen 式分析：独立气压口径，逐项展开公式贡献 -->
+        <div id="stOwen">
           <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 8px 2px">
-            <span style="font-size:11.5px;letter-spacing:.14em;color:#7f9ab5">贴吧暖心分析
-              <span style="font-size:10.5px;letter-spacing:0;color:#7f9ab5">· 台风吧独有 · 非官方定强</span></span>
-            <span style="flex:1"></span>
-            <div id="stWarmTabs" class="chips">
-              <button class="chip on" data-warm="preview">预览版</button>
-              <button class="chip" data-warm="final">正式版</button>
-            </div>
+            <span style="font-size:11.5px;letter-spacing:.14em;color:#7f9ab5">Owen 式分析
+              <span style="font-size:10.5px;letter-spacing:0;color:#7f9ab5">· 独立气压口径 · 非官方定强</span></span>
           </div>
-          <div id="stWarmBody"></div>
+          <div id="stOwenBody"></div>
         </div>
         <div id="stNote" style="font-size:11.5px;color:#6f8ba3;line-height:1.6;margin-top:12px"></div>
       </div>
@@ -2592,6 +2616,25 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
       <div class="mbody scroll">
         <div id="diaryBody">
           <h3>台风模拟器 V2 Premium 更新</h3>
+          <div class="ver">ACE 热力图（设置 → 图层）</div>
+          <ol>
+            <li><b>ACE 热力图</b>：新图层开关。读取每个气旋的 <code>acePoints</code>
+                （每 6 h 实际入账报点，含首次达 TS 强度那一点），按<b>当前显示年份</b>汇总
+                已归档 HIST 与场上活跃气旋，做核密度平滑后叠在底图与路径之间，
+                色带为蓝→青→黄→橙→红；左下角给出年份与合计 ACE 的图例。
+                <b>同源口径</b>：与 ACE 累计 / 月度分账 / 年鉴共用同一批入账点，
+                不重复记账、不摇 rnd()、不写 track、不动物理；
+                <b>默认关闭，关闭时逐位不变</b>，开关纳入本机自动存档。</li>
+          </ol>
+          <div class="ver">1000kt 模式（设置内开关）</div>
+          <ol>
+            <li><b>1000kt 模式</b>：开启后强度硬上限由 194 kt 提到 1000 kt，
+                场上气旋按模拟小时向 1000 kt 追近，两条强度修改器上限同步放开；
+                有活跃气旋时每 1 现实秒累计损失约 <b>50 亿美元</b>（约 5 billion USD/秒），
+                风季动画 HUD 的损失条与数值直接可见，损失同步记入该气旋档案。
+                开关纳入本机自动存档；
+                <b>默认关闭，关闭时物理、随机序列与损失逐位不变</b>。</li>
+          </ol>
           <div class="ver">版本 2.0 · 单文件离线版</div>
           <ol>
             <li><b>强度曲线新增生命史事件轴：RI / 近岸爆发 / 重新命名 / 跨洋 / 多次巅峰</b><br>
@@ -2778,17 +2821,16 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
                 中等环流 170 kt / 891.7 hPa 锚点分毫未变。
                 修改器拖 Kt 也改为带上 sizeK，不再跳回中等环流。
             </li>
-            <li><b>台风回顾新增「贴吧暖心分析」：预览版 / 正式版</b><br>
-                台风吧独有口径，与业务定强、官评平行，不进 best track：<br>
-                · <b>预览版</b>：TD 起编气压（首个 6 h 报点）→ 实测扫压，
-                  算出累计降压与降压速率，再由该气压直接反算强度<br>
-                · <b>正式版</b>：按暖心纯度（结构扎实 / 眼质量 / 眼旋出 /
-                  切变干空气 / 性质冷暖）对实测 hPa 做 ± 修正 ——
-                  纯暖心下调（更强）、冷心松散上调（更弱），
-                  由修正后气压反算「暖心定强」<br>
-                · 风压关系复用全站 <code>v2pRaw / p2vB</code>，
-                  与气压图标定（蔷琵 170 kt / 891.7 hPa）同源；
-                  不摇随机数，同一台风反复打开结果一致、不改档案数值
+            <li><b>台风回顾移除「贴吧暖心分析」，改上「Owen 式分析」</b><br>
+                公式：<code>气压 = 背景气压 − 0.88×(强度/kt − 35) − (环流直径/km − 600)×0.017
+                − (水汽/℃ + 20)×0.6 + (眼径/km − 25)×0.1 + 7</code><br>
+                背景气压取 <code>P_CEIL</code> 1012 hPa；环流直径 = 2×R34；
+                水汽温度取水汽通道亮温（WV 6.7μm，典型 −10~−30℃，由海温按
+                标准大气递减率推到 400 hPa）；
+                眼径取巅峰快照 <code>eyeDiaKm</code>；
+                强度取归档巅峰 kt。面板逐项列出各修正值与合计，另给气压反算强度、
+                与实测最低气压的差值。<b>只作独立分析口径</b>，不进 best track、
+                不改 <code>h.minP</code> / <code>v2pRaw</code>，不摇随机数
             </li>
             <li><b>只有「真的很严重的灾情」才会除名</b><br>            <li><b>风季平均强度 + 官评强度图 + 官评路径图</b><br>
                 年度回顾（台风列表内）新增三项：<br>
@@ -2907,7 +2949,7 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
                 真正的触发通道是<b>人道主义</b>（伤亡 ≥ 500 人）——
                 与「委员会通常只在出于人道主义时批准」的现实立场一致</li>
             <li><b>C5 分三档：普 C5 / 顶超 / 超顶超；强度上限回到 <code>194 kt</code></b><br>
-                按暖心分析口径把五级再拆开：<b>普 C5</b> 137–154 kt、
+                按台风吧口径把五级再拆开：<b>普 C5</b> 137–154 kt、
                 <b style="color:#9a4bff">顶超</b> 155–169 kt、
                 <b style="color:#3f8cff">超顶超</b> ≥170 kt ——
                 海燕（170 kt / 891.7 hPa）与蔷琵 Champi（170 kt / 891.7 hPa）
@@ -2992,7 +3034,7 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
                 100 kt 副热带风暴＝C3 橙、120 kt 温带＝C4 红。形状图例同步标注「按强度配色」</li>
             <li>新增<b>性质转换</b>：副热带对照热带、季风低压→热带，按海温 / 风切变 / 纬度判定，转换后有冷却期</li>
             <li>重作风压关系：C5 区间 <b>930–870 hPa</b>，副热带 / 季风低压同风速下气压偏高</li>
-            <li>新增<b>环流大小对气压的影响</b>：大环流同风速下中心气压更深，可<b>低于 870 hPa</b>（绝对下限 842）；小环流偏高。170 kt 大环流实测 858–868 hPa（已按蔷琶暖心分析重标定，见 P_BANDS）</li>
+            <li>新增<b>环流大小对气压的影响</b>：大环流同风速下中心气压更深，可<b>低于 870 hPa</b>（绝对下限 842）；小环流偏高。170 kt 大环流实测 858–868 hPa（已按蔷琵实测重标定，见 P_BANDS）</li>
             <li>风圈按性质缩放：季风低压风圈为热带气旋的 1.65 倍，副热带 1.2–1.3 倍</li>
             <li>新增<b>降雨与洪涝模型</b>：雨强随强度、水汽、性质变化，累计雨量 = 雨强 × 停留时间；
                 弱系统移动慢时雨量可达 400–800 mm，洪涝损失有时超过强台风</li>
@@ -6804,7 +6846,7 @@ const NAMEABLE_CAT = {TS:1, STS:1, TY:1, STY:1, SuperTY:1};
 /* ============ SSHWS 萨菲尔-辛普森等级（按节 kt，1 分钟平均）============
    35–64 kt 热带风暴(TS)  65–81 C1  82–97 C2  98–114 C3  115–136 C4
    ------------------------------------------------------------------
-   <b>C5 再分三档</b>（暖心分析 / 台风吧口径）：
+   <b>C5 再分三档</b>（台风吧口径）：
      · <b>普 C5</b>　137–154 kt
      · <b>顶超</b>　155–169 kt
      · <b>超顶超</b>　≥170 kt（海燕 170 kt、蔷琵 Champi 170 kt 均在此档）
@@ -7178,9 +7220,9 @@ const P_BANDS = [
   {kt0:98,  kt1:114, pHi:955,  pLo:930},   // C3
   {kt0:115, kt1:136, pHi:950,  pLo:910},   // C4（135 kt 可到 910）
   /* ================================================================
-     C5 段已按 <b>蔷琵 Champi（2630）</b> 的暖心分析重新标定
+     C5 段已按 <b>蔷琵 Champi（2630）</b> 的台风吧分析重新标定
      ================================================================
-     台风吧暖心分析给出蔷琵 <b>170 kt / 891.7 hPa</b>，且明确「<b>甚至不是巅峰</b>」。
+     台风吧分析给出蔷琵 <b>170 kt / 891.7 hPa</b>，且明确「<b>甚至不是巅峰</b>」。
      旧曲线 137→930、194→872 是<b>线性</b>的，170 kt 落在 896.4 hPa ——
      比该分析<b>偏浅 4.7 hPa</b>。
      现把 C5 段下端由 872 改到 <b>863.8</b>，使 170 kt 正好落在 <b>891.7</b>：
@@ -7272,9 +7314,11 @@ function v2pRaw(v, bias, nature, sizeK){
     if(below > 0) p = b.pLo - 8*Math.tanh(below/8);
   }
   /* 绝对下限：中等环流仍止于 870，大环流可继续下探到 842。
-     强度上限已回到 <b>194 kt</b>（VMAX），不存在更高的取值，
-     故气压下限无需再向 700 hPa 外推。 */
-  const floor = Math.min(P_FLOOR, P_FLOOR_ABS + (1 - clamp((_sk-0.92)/0.70,0,1)) * (P_FLOOR - P_FLOOR_ABS));
+     常规档强度上限 194 kt，气压下限无需再向 700 hPa 外推；
+     1000kt 模式下把下限放开到 P_FLOOR_ABS（842），
+     让逆天档气压随强度继续下探。关闭时逐位不变。 */
+  const floor = KT1000_ON ? P_FLOOR_ABS
+    : Math.min(P_FLOOR, P_FLOOR_ABS + (1 - clamp((_sk-0.92)/0.70,0,1)) * (P_FLOOR - P_FLOOR_ABS));
   return Math.max(floor, p);
 }
 function v2p(v){ return v2pRaw(v, 4.5); }
@@ -7285,7 +7329,7 @@ function p2vB(p, bias, sizeK, hintKt){
   const _sk = (sizeK === undefined ? 1 : sizeK);
   /* hintKt：可选的实测巅峰（kt）。P_BANDS 相邻等级区间有意重叠，
      同一气压常对应多个风速 —— 实测 960 hPa 在 95.5 / 100 / 115 kt
-     都踩得到，纯取最小误差会命中 95.5 kt（旧版暖心分析预览把
+     都踩得到，纯取最小误差会命中 95.5 kt（旧版气压反解把
      115 kt / 960 hPa 算成 96 kt 就是这里）。传入 hint（实测巅峰或
      预览定强）时，改为从 hint 出发按气压变化方向沿曲线连续反解，
      不跳到重叠区另一分支。不传 hint 则算法与旧版完全一致
@@ -11306,7 +11350,17 @@ function steerAt(lon,lat,tH){
    100 m/s × 1.94384 = 194.4 kt，界面取整即显示 <b>194 kt</b>。
    这是 SSHWS 分级能表达的最高档（超顶超 ≥170 kt）之上的封顶值，
    自然模拟极难触到，需要极端环境 + 连续爆发。 */
-const VMAX = 100;      // 194 kt
+let   VMAX = 100;      // 194 kt（1000kt 模式下临时提到 1000 kt）
+/* ==================================================================
+   1000kt 模式：逆天档开关（默认关，关闭时全链路零回归）
+   ==================================================================
+   VMAX_1000 = 1000 kt 换算成内部 m/s；KT1000_LOSS_PER_SEC 的单位是
+   「亿美元 / 现实秒」，取 50 → 约 50 亿美元（5 billion USD）/ 现实秒，
+   与倍速无关、暂停即停；有活跃气旋才累计，避免空洋面也涨损失。
+   ================================================================== */
+let KT1000_ON = false;
+const VMAX_1000 = 1000/MS2KT;
+const KT1000_LOSS_PER_SEC = 50;
 
 /* ---------- 参考原工程的「分档海温增量」强度模型 ----------
    原工程把海温贡献做成一张按强度分档的增量表：
@@ -11956,7 +12010,7 @@ function finishErc(s, sst){
       /* ================================================================
          <b>按蔷琵 Champi 重新标定：大眼超顶超必须够得到 170 kt</b>
          ================================================================
-         台风吧暖心分析：蔷琵 <b>170 kt / 891.7 hPa</b>，且「<b>甚至不是巅峰</b>」——
+         台风吧分析：蔷琵 <b>170 kt / 891.7 hPa</b>，且「<b>甚至不是巅峰</b>」——
          即大眼冲顶的 ceiling 应当<b>不低于</b>融合型（海燕 170 kt），
          甚至略高（它还在往上走）。
          旧参数 riOver 1.25：默认 30℃ 平衡值 124.8 kt × 1.25 ＝ <b>156 kt</b>，
@@ -13449,8 +13503,7 @@ function archive(s){
     /* ACE 按自然年分账：跨年台风两年各持一段，档案据此分列显示 */
     aceByYear: (s.aceByYear && Object.keys(s.aceByYear).length)
       ? JSON.parse(JSON.stringify(s.aceByYear)) : null,
-    /* ACE 按公历月份分账：年度回顾用来绘制 1–12 月月度 ACE */
-    /* 仅保存真正入账时的位置和增量，旧档案不补造。 */
+    /* 月度 ACE：按真实入账时点的公历年月分账（YYYY-MM） */
     acePoints: Array.isArray(s.acePoints) ? s.acePoints.map(p=>({...p})) : null,
     aceByMonth: (s.aceByMonth && Object.keys(s.aceByMonth).length)
       ? JSON.parse(JSON.stringify(s.aceByMonth)) : null,
@@ -17412,6 +17465,7 @@ class Storm{
         if(kv < 34) return;
         const inc = kv*kv/10000;
         this.ace += inc;
+        /* 入账点：仅保存真正入账时的位置与增量，月度 / 热力图据此回溯 */
         if(!this.acePoints) this.acePoints = [];
         this.acePoints.push({year:clock.year, month:clock.month, day:clock.day, hour:clock.hour,
           lon:this.lon, lat:this.lat, ace:inc});
@@ -17420,10 +17474,11 @@ class Storm{
         const cy = clock.year;
         if(!this.aceByYear) this.aceByYear = {};
         this.aceByYear[cy] = (this.aceByYear[cy]||0) + inc;
-        /* 公历年月分账：key 为 YYYY-MM，跨年台风自然拆到两年两月 */
+        /* 公历年月分账：key 为 YYYY-MM，跨年台风自然拆到两年两月。
+           12 月生成的台风，12 月报点归 YYYY-12、1 月报点归 YYYY+1-01，
+           不会整条算进「下一年的一月」。 */
         if(!this.aceByMonth) this.aceByMonth = {};
-        const cm = String(clock.month).padStart(2, "0");
-        const ym = String(cy)+"-"+cm;
+        const ym = String(cy)+"-"+String(clock.month).padStart(2,"0");
         this.aceByMonth[ym] = (this.aceByMonth[ym]||0) + inc;
         /* 年 × 洋区：面板「本洋区」只认本年段，跨年前攒的不带过来 */
         if(!this.aceByBasinYear) this.aceByBasinYear = {};
@@ -18428,7 +18483,7 @@ const ctx = cv.getContext("2d");
 let offSst = null, offShear = null, offNight = null, gridDirty = true, nightKey = "";
 /* 日夜（晨昏线阴影）默认关闭：它会在地图上压一层暗色，影响观察台风结构；
    需要时可在「设置 → 图层」里开启「日夜」。 */
-const layers = {sst:true, shear:false, wind:true, track:true, forecast:true, city:true, grid:true, sat:true, cloudTex:true, night:false, trueColor:true, coast:false};
+const layers = {sst:true, shear:false, wind:true, track:true, forecast:true, city:true, grid:true, sat:true, cloudTex:true, night:false, trueColor:true, coast:false, aceHeat:false};
 /* ==================================================================
    渲染模式：「云图渲染」／「純圖標」
    ------------------------------------------------------------------
@@ -19957,7 +20012,7 @@ function liveCloudTex(s, R){
       const ang = Math.atan2(dy, dx);
       try{ cl = cloudField(r, ang, g); }catch(e){ cl = 0; }
       if(!(cl > 0.015)) continue;
-      /* 模拟云图：NRL 增强红外着色（与巅峰云图同一套云顶亮温色标）*/
+      /* 模拟云图：IR-BW 红外灰度（与巅峰云图同一套云顶信号） */
       const sig = satCloudSignal(r, ang, g, cl);
       if(!(sig > 0.012)) continue;
       const q = satBWRGB(sig, kt);
@@ -20249,6 +20304,7 @@ function buildHud(ctx){
      避免竖屏时两条叠在一起；比例尺仍保留。 */
   const _animHud = (typeof document!=="undefined" && document.body &&
                     document.body.classList.contains("animhud"));
+  if(layers.aceHeat){ try{ drawAceHeatLegend(); }catch(e){} }
   if(layers.sst && !_animHud){
     const bw=150, bh=8, x0=14, y0=H-26;
     /* 色条改为一次 createLinearGradient，省掉 150 次 fillRect */
@@ -20422,6 +20478,132 @@ function drawStaticLayers(){
 }
 
 /* ==================================================================
+   ACE 热力图：6h 入账点的核密度场（纯渲染层，默认关）
+   ==================================================================
+   数据来源是 _book() 每次真正入账时写下的 acePoints
+   （year / month / day / hour / lon / lat / ace），而不是 track 或 hist ——
+   这样热力图的每一点都对应 ACE 账本里的一笔，与 totalAce / aceByMonth /
+   年鉴逐位同源，不会出现「路径上没达标的那段也被算进热力」。
+   · 按当前显示年份取点：跨年台风的报点各自带 year，自然拆到两年
+   · 低分辨率网格 splat 高斯核 → 两次 box blur → 色带映射成 ImageData
+   · 缓存 key 含视图 / 画布 / 年份 / 报点数档位，模拟推进每 8 个新点才重建
+   · 不摇 rnd()、不改任何状态变量，只往画布贴图
+   ================================================================== */
+let offAceHeat = null, aceHeatKey = "", aceHeatTotal = 0, aceHeatYear = 0;
+const ACE_HEAT_CELL = 6;        // 屏幕像素 / 网格单元
+const ACE_HEAT_STOPS = [
+  [0.00,  40, 110, 210,   0],
+  [0.14,  55, 140, 255,  70],
+  [0.34,  55, 215, 220, 125],
+  [0.55, 185, 225,  85, 165],
+  [0.76, 255, 170,  60, 195],
+  [1.00, 255,  70,  70, 220]
+];
+function aceHeatColor(t){
+  const A=ACE_HEAT_STOPS;
+  for(let i=1;i<A.length;i++){
+    if(t<=A[i][0] || i===A.length-1){
+      const a=A[i-1], b=A[i], f=(t-a[0])/Math.max(1e-6,b[0]-a[0]);
+      return [Math.round(a[1]+(b[1]-a[1])*f), Math.round(a[2]+(b[2]-a[2])*f),
+              Math.round(a[3]+(b[3]-a[3])*f), Math.round(a[4]+(b[4]-a[4])*f)];
+    }
+  }
+  return [255,70,70,220];
+}
+/* 收集当前年份、当前视野附近的入账点 → 屏幕坐标 */
+function aceHeatPoints(){
+  const y = clock.year, pts = []; let total = 0;
+  const add = arr=>{
+    if(!Array.isArray(arr)) return;
+    for(let i=0;i<arr.length;i++){
+      const p=arr[i]; if(!p || p.year !== y) continue;
+      const w = (typeof p.ace === "number" && isFinite(p.ace)) ? p.ace : 0;
+      /* 合计按「全年所有入账点」累加，不随视野裁剪 —— 否则平移地图时
+         左下角图例的「合计 ACE」会跟着变，和年鉴 / 月度 ACE 对不上 */
+      total += w;
+      const xx = X(p.lon), yy = Y(p.lat);
+      if(xx < -60 || xx > W+60 || yy < -60 || yy > H+60) continue;
+      pts.push([xx, yy, w]);
+    }
+  };
+  for(const h of HIST) add(h.acePoints);
+  for(const s of storms) if(!s.dead) add(s.acePoints);
+  return {pts, total};
+}
+function aceHeatBoxBlur(buf, gw, gh, r){
+  const tmp = new Float32Array(gw*gh);
+  for(let j=0;j<gh;j++) for(let i=0;i<gw;i++){
+    let a=0, n=0;
+    for(let d=-r;d<=r;d++){ const q=i+d; if(q<0||q>=gw) continue; a+=buf[j*gw+q]; n++; }
+    tmp[j*gw+i]=a/n;
+  }
+  for(let j=0;j<gh;j++) for(let i=0;i<gw;i++){
+    let a=0, n=0;
+    for(let d=-r;d<=r;d++){ const q=j+d; if(q<0||q>=gh) continue; a+=tmp[q*gw+i]; n++; }
+    buf[j*gw+i]=a/n;
+  }
+}
+function buildAceHeat(gw, gh, pts){
+  const buf = new Float32Array(gw*gh);
+  const C = ACE_HEAT_CELL, R = 7, sig2 = 2*2.7*2.7;
+  for(let k=0;k<pts.length;k++){
+    const [px,py,w] = pts[k]; if(!(w>0)) continue;
+    const cx=px/C, cy=py/C;
+    const x0=Math.max(0,Math.floor(cx-R)), x1=Math.min(gw-1,Math.ceil(cx+R));
+    const y0=Math.max(0,Math.floor(cy-R)), y1=Math.min(gh-1,Math.ceil(cy+R));
+    for(let j=y0;j<=y1;j++) for(let i=x0;i<=x1;i++){
+      const dx=i-cx, dy=j-cy, d2=dx*dx+dy*dy;
+      if(d2>R*R) continue;
+      buf[j*gw+i] += w*Math.exp(-d2/sig2);
+    }
+  }
+  aceHeatBoxBlur(buf,gw,gh,2); aceHeatBoxBlur(buf,gw,gh,1);
+  let mx=0; for(let i=0;i<buf.length;i++) if(buf[i]>mx) mx=buf[i];
+  if(!offAceHeat) offAceHeat = document.createElement("canvas");
+  if(offAceHeat.width!==gw || offAceHeat.height!==gh){ offAceHeat.width=gw; offAceHeat.height=gh; }
+  const g=offAceHeat.getContext("2d"); if(!g) return false;
+  const im=g.createImageData(gw,gh), d=im.data;
+  for(let i=0;i<buf.length;i++){
+    const t = mx>0 ? Math.pow(Math.min(1,buf[i]/mx), 0.62) : 0;
+    const q=aceHeatColor(t), o=i*4;
+    d[o]=q[0]; d[o+1]=q[1]; d[o+2]=q[2];
+    /* 低值区再淡一点，避免整片发蓝盖住底图 */
+    d[o+3]=Math.round(q[3]*Math.min(1,0.35+t*1.4));
+  }
+  g.putImageData(im,0,0);
+  return true;
+}
+function drawAceHeat(){
+  const {pts,total} = aceHeatPoints();
+  aceHeatTotal = total; aceHeatYear = clock.year;
+  const gw=Math.max(2,Math.ceil(W/ACE_HEAT_CELL)), gh=Math.max(2,Math.ceil(H/ACE_HEAT_CELL));
+  const key=[view.clon.toFixed(2),view.clat.toFixed(2),view.spanLon.toFixed(2),
+             W,H,DPR.toFixed(2),clock.year,HIST.length,
+             (typeof HIST_SEQ!=="undefined"?HIST_SEQ:0),Math.floor(pts.length/8)].join("|");
+  if(key!==aceHeatKey || !offAceHeat || offAceHeat.width!==gw || offAceHeat.height!==gh){
+    if(buildAceHeat(gw,gh,pts)) aceHeatKey=key;
+  }
+  if(!offAceHeat) return;
+  try{
+    ctx.save();
+    ctx.imageSmoothingEnabled=true;
+    try{ ctx.imageSmoothingQuality="high"; }catch(e){}
+    ctx.drawImage(offAceHeat,0,0,W,H);
+    ctx.restore();
+  }catch(e){}
+}
+/* 左下角图例：年份 + 合计 ACE（与年度账目同源） */
+function drawAceHeatLegend(){
+  const bw=120, bh=8, x0=14, y0=H-96;
+  const g=ctx.createLinearGradient(x0,0,x0+bw,0);
+  for(let i=0;i<=10;i++){ const q=aceHeatColor(i/10); g.addColorStop(i/10,"rgba("+q[0]+","+q[1]+","+q[2]+","+(q[3]/255).toFixed(2)+")"); }
+  ctx.fillStyle=g; ctx.fillRect(x0,y0,bw,bh);
+  ctx.strokeStyle="rgba(255,255,255,.35)"; ctx.lineWidth=1; ctx.strokeRect(x0,y0,bw,bh);
+  ctx.fillStyle="rgba(220,240,255,.85)"; ctx.font="10px ui-monospace,Menlo,monospace";
+  ctx.fillText("ACE 热力图 · "+aceHeatYear+" 年 · 合计 "+aceHeatTotal.toFixed(1), x0, y0-4);
+}
+
+/* ==================================================================
    render：<b>每个绘制步骤独立容错</b>
    此前整个 render 只包在一层 safe 里 ——
    <b>任何一步抛错都会中断后面所有步骤</b>：
@@ -20475,6 +20657,8 @@ function render(){
   if(!pure && !iconOnly && !interacting && layers.shear) safe("drawShear", ()=>drawField(offShear, .9));
   /* 轨迹是<b>核心信息</b>，即便画质降到最低也必须画 ——
      此前 drawTrackOn() 在 lv3 时关掉它，导致「路径凭空消失」 */
+  /* ACE 热力图：叠在底图与路径之间，路径 / 图标始终压在热力之上 */
+  if(layers.aceHeat) safe("drawAceHeat", drawAceHeat);
   if(layers.track) safe("drawTracks", drawTracks);
   if(layers.wind && !iconOnly) safe("drawParts", drawParts);
   safe("drawStorms", drawStorms);
@@ -20913,7 +21097,14 @@ function dvorakOf(s){
 function dvorakOfSnap(snap, ktNow){
   try{
     if(!snap) return null;
-    const g = stormGeom(snap, 800, 800);
+    /* 与卫星产品链路用同一份「收敛形态 + 卫星眼参数 + 爆发档」，
+       否则 convBurstOf 会因 eyeQ 不同而算出不同档，判读又和画面打架 */
+    const g0d = stormGeom(snap, 800, 800);
+    g0d.rmax = g0d.R34*1.62;
+    const g = satShapeGeom(snap, Object.assign({}, g0d, satEyeGeom(snap, g0d),
+                                              {eye: g0d.eye || 0}));
+    const BB = convBurstOf(snap, g);
+    g.burstK = BB.k; g.burstGrade = BB.grade;
     const eyeD = snap.eyeDiaKm || ((snap.eye||0)*2) || 0;
     const rmw  = Math.max(snap.rmw || (snap.r34||300)*0.28, 14);
     const r34  = clamp(snap.r34 || rmw*7, 110, 950);
@@ -23585,46 +23776,131 @@ function currentSeasonKey(){
   if(SH_BASINS.indexOf(env.basin) < 0) return "N"+clock.year;
   return "S" + (clock.month >= 7 ? clock.year : clock.year - 1);
 }
-/* ================================================================
-   月度最强：按公历年月统计「当月巅峰最强的台风」与「当月最强登陆」
-   ================================================================
-   · 最强台风：取台风巅峰所在年月 —— 优先用 best track 里 pk 标记的
-     那一格（bornAbsH + bt[i].t）；旧档案没有 bt 时退回 trackPath 最高点，
-     再退回生成年月。
-   · 最强登陆：遍历 landings，t 为 "YYYY-MM-DD HH:00"，按年月归月。
-   ================================================================ */
+let _yrSelK = null, _yrSig = null, _yrUserPicked = false;
+let _yrSelMon = 0;          /* 0 = 全季；1..12 = 只画该月路径 */
+function yrSeasonList(){
+  const set = {};
+  /* 跨年氣旋要讓「兩年」都出現在下拉裡，即使第二年沒有別的颱風 */
+  HIST.forEach(h=>{ seasonKeysOf(h).forEach(k=>{ set[k] = 1; });
+    if(Array.isArray(h.acePoints)) h.acePoints.forEach(p=>{ const k=acePointSeason(p); if(k) set[k]=1; }); });
+  set[currentSeasonKey()] = 1;
+  if(_yrSelK) set[_yrSelK] = 1;
+  return Object.keys(set).sort((a,b)=>{
+    const A = seasonInfo(a), B = seasonInfo(b);
+    return (B.start - A.start) || ((A.south === B.south) ? 0 : (A.south ? 1 : -1));
+  });
+}
+/* ==================================================================
+   月度统计：月度 ACE / 月度最强 / 月度最强登陆
+   ==================================================================
+   ACE 按「逐 6h 报点」分摊到该点所属月份（不是按生成月整条归属），
+   所以跨月台风会被正确拆进两个月；只有 TROP/SS 且 ≥34 kt 的点计入，
+   与物理端 ACE 口径一致，残余环流 / 温带段不再涨。
+   月度最强 = 该月内活跃气旋逐点风速最高者；
+   月度最强登陆 = 该月登陆瞬间风速最高的一次（landings.t 为 fmtDate 格式）。
+   ================================================================== */
+/* ==================================================================
+   月度统计：月度 ACE / 月度最强 / 月度最强登陆
+   ==================================================================
+   月度 ACE 采用「入账时即按公历年月分账」口径（参考 typhoon.noxc.cc 版）：
+   每个 6h 报点在 _book() 里同时写 aceByMonth[YYYY-MM]，年度回顾直接读键，
+   不再逐点重算、不再整条归一化 —— 跨年台风的 12 月段与次年 1 月段
+   各归各月，选中季只取本季那 12 个 YYYY-MM 键。
+   旧存档没有 aceByMonth 时回退逐点分账，但同样按 YYYY-MM 匹配，
+   避免把别的年份的同月报点混进来。
+   ================================================================== */
 function _ymKeyAbs(absH){
   if(absH === null || absH === undefined || !isFinite(absH)) return null;
   const d = new Date(absH * 3600000);
   if(!isFinite(d.getTime())) return null;
-  return d.getUTCFullYear() + "-" + String(d.getUTCMonth()+1).padStart(2, "0");
+  return d.getUTCFullYear() + "-" + String(d.getUTCMonth()+1).padStart(2,"0");
 }
-function peakMonthKey(h){
-  if(h.bornAbsH !== null && h.bornAbsH !== undefined && isFinite(h.bornAbsH)){
-    if(h.bt && h.bt.length){
-      let i = (typeof h.btPkIdx === "number" && h.bt[h.btPkIdx]) ? h.btPkIdx : -1;
-      if(i < 0){
-        let bv = -1;
-        for(let k=0;k<h.bt.length;k++){
-          if(h.bt[k].nat === "XT") continue;
-          if((h.bt[k].v||0) > bv){ bv = h.bt[k].v||0; i = k; }
+/* 本季 12 个月对应的 YYYY-MM 键：北半球 1–12 月同年，
+   南半球季 7–12 月为 start 年、1–6 月为 start+1 年 */
+function seasonMonthKeys(sk){
+  const info = sk || seasonInfo(currentSeasonKey());
+  const south = !!info.south, sy = +info.start;
+  /* 固定按公历 1–12 月顺序返回（0=1 月 … 11=12 月）：南半球季
+     1–6 月属于 start+1 年、7–12 月属于 start 年，与本文件里
+     「月度之最 / 月度柱状图 / 月份选择」的 1月…12月标签一一对应。 */
+  const out = [];
+  for(let m=1;m<=12;m++)
+    out.push(String(south ? (m>=7 ? sy : sy+1) : sy)+"-"+String(m).padStart(2,"0"));
+  return out;
+}
+function monthlyStatsOf(list, sk){
+  const KEYS = seasonMonthKeys(sk);
+  const M = [];
+  for(let m=1;m<=12;m++) M.push({m:m, ace:0, best:null, bestKt:0,
+                                 land:null, landKt:0, landPlace:"", n:0,
+                                 key:KEYS[m-1]});
+  const idxOf = k => KEYS.indexOf(k);
+  for(const h of list){
+    const b = h.bornAbsH, tp = h.trackPath || [], tt = h.trackT || [];
+    /* ---- ① 月度 ACE：优先直接读 aceByMonth ---- */
+    if(h.aceByMonth && Object.keys(h.aceByMonth).length){
+      for(let i=0;i<12;i++) M[i].ace += (+h.aceByMonth[KEYS[i]] || 0);
+    }else{
+      /* 旧档回退：逐点分账只认本季 12 个 YYYY-MM，再按归档 ACE 归一化 */
+      const raw = new Array(12).fill(0);
+      let prev = null;
+      for(let i=0;i<tp.length;i++){
+        const p = tp[i];
+        const d = (b != null && isFinite(b)) ? new Date((b + (+tt[i]||0))*3600000) : null;
+        const ym = d && isFinite(d.getTime()) ? _ymKeyAbs(b + (+tt[i]||0)) : null;
+        const nat = p[3] || "TROP", post = p[4] || "";
+        const kt  = (+p[2] || 0) * MS2KT;
+        if(prev && prev.d && d && isFinite(d.getTime())){
+          const dh = (d - prev.d)/3600000;
+          if(dh > 0 && dh < 240){
+            const k0 = prev.kt;
+            const trop = (prev.nat === "TROP" || prev.nat === "SS") && !prev.post;
+            if(trop && k0 >= 34){
+              const ix = idxOf(prev.ym);
+              if(ix >= 0) raw[ix] += (k0*k0/10000)*(dh/6);
+            }
+          }
+        }
+        /* 月度最强：只认本季该月的热带/副热带报点（XT 温带段不算「最强台风」） */
+        const ix = idxOf(ym);
+        if(ix >= 0){ M[ix].n++; if(nat !== "XT" && kt > M[ix].bestKt){ M[ix].bestKt = kt; M[ix].best = h; } }
+        prev = {d:d, ym:ym, kt:kt, nat:nat, post:post};
+      }
+      const rawT = raw.reduce((a,x)=>a+x,0), aceH = +(h.ace || 0);
+      if(aceH > 0){
+        if(rawT > 0){ for(let i=0;i<12;i++) M[i].ace += aceH*raw[i]/rawT; }
+        else{
+          const gm = (h.genMonth != null) ? +h.genMonth-1
+            : ((b != null && isFinite(b)) ? new Date(b*3600000).getUTCMonth() : 0);
+          M[clamp(gm,0,11)|0].ace += aceH;
         }
       }
-      if(i >= 0 && h.bt[i] && typeof h.bt[i].t === "number")
-        return _ymKeyAbs(h.bornAbsH + h.bt[i].t);
     }
-    if(h.trackPath && h.trackPath.length){
-      let j = 0, mv = -1;
-      for(let q=0;q<h.trackPath.length;q++){
-        if((h.trackPath[q][2]||0) > mv){ mv = h.trackPath[q][2]||0; j = q; }
+    /* 有 aceByMonth 的新档也要取逐点最强（best/bestKt）*/
+    if(h.aceByMonth && Object.keys(h.aceByMonth).length){
+      for(let i=0;i<tp.length;i++){
+        const ym = (b != null && isFinite(b)) ? _ymKeyAbs(b + (+tt[i]||0)) : null;
+        const ix = idxOf(ym);
+        if(ix < 0) continue;
+        const kt = (+tp[i][2] || 0) * MS2KT;
+        const nat = tp[i][3] || "TROP";
+        M[ix].n++;
+        if(nat !== "XT" && kt > M[ix].bestKt){ M[ix].bestKt = kt; M[ix].best = h; }
       }
-      if(h.trackT && typeof h.trackT[j] === "number")
-        return _ymKeyAbs(h.bornAbsH + h.trackT[j]);
-      if(typeof h.lifeH === "number") return _ymKeyAbs(h.bornAbsH + h.lifeH*0.5);
+    }
+    /* ---- ② 月度最强登陆：按 YYYY-MM 归月 ---- */
+    for(const lf of (h.landings || [])){
+      const t = String(lf.t || "");
+      const mm = t.match(/^(\d{4})-(\d{1,2})/);
+      const ym = mm ? (mm[1] + "-" + String(+mm[2]).padStart(2,"0")) : null;
+      const ix = idxOf(ym);
+      const kv = +(lf.kt != null ? lf.kt : (lf.v||0)*MS2KT) || 0;
+      if(ix >= 0 && kv > M[ix].landKt){
+        const r = M[ix]; r.landKt = kv; r.land = h; r.landPlace = lf.c || "";
+      }
     }
   }
-  if(h.genYear) return h.genYear + "-" + String(h.genMonth || 1).padStart(2, "0");
-  return null;
+  return M;
 }
 function landingKt(L){
   if(!L) return 0;
@@ -23647,18 +23923,89 @@ function strongestLandingOf(list){
   });
   return best;
 }
-let _yrSelK = null, _yrSig = null, _yrUserPicked = false;
-function yrSeasonList(){
-  const set = {};
-  /* 跨年氣旋要讓「兩年」都出現在下拉裡，即使第二年沒有別的颱風 */
-  HIST.forEach(h=>{ seasonKeysOf(h).forEach(k=>{ set[k] = 1; });
-    if(Array.isArray(h.acePoints)) h.acePoints.forEach(p=>{ const k=acePointSeason(p); if(k) set[k]=1; }); });
-  set[currentSeasonKey()] = 1;
-  if(_yrSelK) set[_yrSelK] = 1;
-  return Object.keys(set).sort((a,b)=>{
-    const A = seasonInfo(a), B = seasonInfo(b);
-    return (B.start - A.start) || ((A.south === B.south) ? 0 : (A.south ? 1 : -1));
+/* 按 YYYY-MM 裁剪路径点：只保留该月的报点段，用于「路径仅限该月份」 */
+function clipPathsToMonth(list, ymKey){
+  const out = [];
+  for(const h of list){
+    const tp = h.trackPath || [], tt = h.trackT || [], b = h.bornAbsH;
+    if(tp.length < 2 || b == null || !isFinite(b)) continue;
+    const P = [], T = [];
+    for(let i=0;i<tp.length;i++){
+      if(_ymKeyAbs(b + (+tt[i]||0)) === ymKey){ P.push(tp[i]); T.push(+tt[i]||0); }
+    }
+    if(P.length >= 2) out.push(Object.assign({}, h, {trackPath:P, trackT:T}));
+  }
+  return out;
+}
+/* 月度柱状图：12 个月的 ACE + 月度最强 / 最强登陆标注 */
+function drawYrMonthly(cv, Y, list, sk, selMon){
+  const c = cv.getContext("2d"); if(!c) return;
+  const W = cv.width, H = cv.height;
+  c.clearRect(0,0,W,H);
+  const bg = c.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,"#07101d"); bg.addColorStop(1,"#040a12");
+  c.fillStyle = bg; c.fillRect(0,0,W,H);
+  const M = monthlyStatsOf(list, sk);
+  const MON = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+  const maxA = Math.max(1, ...M.map(x=>x.ace));
+  const L = 120, R = 46, T = 96, B = 152;
+  const pw = W - L - R, ph = H - T - B;
+  c.font = 'bold 30px ui-monospace,Menlo,monospace';
+  c.fillStyle = "#eaf4ff";
+  c.fillText(Y+"  月度 ACE · 月度最强 · 月度最强登陆", L, 46);
+  c.font = '17px ui-monospace,Menlo,monospace';
+  c.fillStyle = "#7f9ab5";
+  c.fillText("ACE 按入账时公历年月分账（YYYY-MM）　·　跨年台风 12 月段与次年 1 月段各归各月", L, 72);
+  /* 网格与刻度 */
+  for(let i=0;i<=4;i++){
+    const y = T + ph*(1 - i/4), v = maxA*i/4;
+    c.strokeStyle = "rgba(140,210,255,.13)"; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(L, y); c.lineTo(W-R, y); c.stroke();
+    c.fillStyle = "#7f9ab5"; c.font = '15px ui-monospace,Menlo,monospace';
+    c.textAlign = "right"; c.fillText(v.toFixed(1), L-10, y+5);
+  }
+  c.textAlign = "left";
+  const bw = pw/12, bwi = Math.min(bw*0.64, 86);
+  M.forEach((r,i)=>{
+    const x = L + bw*i + (bw-bwi)/2;
+    const hh = ph*(r.ace/maxA);
+    const y = T + ph - hh;
+    if(hh > 0.5){
+      const g = c.createLinearGradient(0,y,0,T+ph);
+      g.addColorStop(0,"#ffd97a"); g.addColorStop(.55,"#ff9d5c"); g.addColorStop(1,"#e8658a");
+      c.fillStyle = (selMon === i+1) ? "#8ee7ff" : g;
+      c.fillRect(x, y, bwi, hh);
+      if(selMon === i+1){
+        c.strokeStyle="#8ee7ff";c.lineWidth=2;c.strokeRect(x-2,y-2,bwi+4,hh+4);
+      }
+      c.fillStyle = "#ffe9a8"; c.font = 'bold 16px ui-monospace,Menlo,monospace';
+      c.textAlign = "center"; c.fillText(r.ace.toFixed(1), x+bwi/2, y-8);
+    }
+    c.fillStyle = "#9fc4e0"; c.font = 'bold 17px ui-monospace,Menlo,monospace';
+    c.textAlign = "center";
+    c.fillText(MON[i], L + bw*i + bw/2, T+ph+28);
+    /* 月度最强 */
+    if(r.best){
+      c.fillStyle = r.best.color || "#c2d0dc"; c.font = '14px ui-monospace,Menlo,monospace';
+      c.fillText(shownName(r.best).slice(0,11), L + bw*i + bw/2, T+ph+50);
+      c.fillStyle = "#c2d0dc"; c.fillText(Math.round(r.bestKt)+" kt", L + bw*i + bw/2, T+ph+70);
+    }
+    /* 月度最强登陆（橙）*/
+    if(r.land){
+      c.fillStyle = "#ffb86b"; c.font = '13px ui-monospace,Menlo,monospace';
+      c.fillText("⚑ "+shownName(r.land).slice(0,9), L + bw*i + bw/2, T+ph+92);
+      c.fillStyle = "#c8954a";
+      c.fillText(Math.round(r.landKt)+" kt "+(r.landPlace||"").slice(0,6), L + bw*i + bw/2, T+ph+110);
+    }
   });
+  c.textAlign = "left";
+  c.strokeStyle = "rgba(140,210,255,.30)"; c.lineWidth = 1.4;
+  c.beginPath(); c.moveTo(L, T); c.lineTo(L, T+ph); c.lineTo(W-R, T+ph); c.stroke();
+  c.fillStyle = "#7f9ab5"; c.font = '15px ui-monospace,Menlo,monospace';
+  const tot = M.reduce((a,x)=>a+x.ace,0);
+  c.fillText("本季逐点 ACE 合计 "+tot.toFixed(2)+
+    "　·　峰值月 "+MON[M.reduce((a,x,i,arr)=>x.ace>arr[a].ace?i:a,0)]+
+    "　·　⚑ = 该月最强登陆", L, H-22);
 }
 function renderYrReview(force){
   const box = $("#yrReview"), sel = $("#yrSel"), tag = $("#yrTag");
@@ -23680,7 +24027,7 @@ function renderYrReview(force){
      而条目满 200 后是「进一个 pop 一个」，长度恒为 200、年份列表也不变，
      sig 永远相同 → DOM 不再重建 → 回顾一直显示<b>旧数字</b>。
      加上 HIST_SEQ（每次归档递增）即可保证数据一变就重绘。 */
-  const sig = ys.join(",")+"|"+_yrSelK+"|"+HIST.length+"|"+HIST_SEQ+"|"+
+  const sig = ys.join(",")+"|"+_yrSelK+"|"+_yrSelMon+"|"+_yrChart+"|"+HIST.length+"|"+HIST_SEQ+"|"+
               ((typeof RETIRED !== "undefined") ? RETIRED.length : 0);
   if(!force && sig === _yrSig) return;
   _yrSig = sig;
@@ -23720,68 +24067,25 @@ function renderYrReview(force){
           '</b> 个　登陆 <b>'+lf+'</b> 次　ACE <b>'+ace.toFixed(2)+'</b></div>';
   html += '<div>累计损失 <b style="color:#ffd08a">'+usdStr(loss)+'</b>　死亡 <b style="color:#ff7a7a">'+
           dth.toFixed(0)+'</b> 人</div>';
-  /* 月度 ACE：按实际 6 小时报点所属的公历年月统计，避免把跨月台风
-     的全部能量错误归到生成月。北半球年为 1–12 月，南半球季为 7 月–次年 6 月。 */
+  /* 月度 ACE 内联小条（参考版口径：直接读 aceByMonth[YYYY-MM]）*/
   {
-    const south = !!sk.south, sy = sk.start;
-    const months = south ? [7,8,9,10,11,12,1,2,3,4,5,6] : [1,2,3,4,5,6,7,8,9,10,11,12];
-    const monNames = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
-    const vals = months.map(function(m,ix){
-      const yy = south ? (m >= 7 ? sy : sy+1) : sy;
-      const key = String(yy)+'-'+String(m).padStart(2,'0');
-      return list.reduce(function(a,h){ return a + ((h.aceByMonth && h.aceByMonth[key]) || 0); },0);
-    });
-    const maxM = Math.max.apply(null, vals.concat([0.0001]));
-    const monthTotal = vals.reduce((a,b)=>a+b,0);
-    const hasMonthly = list.some(h=>h.aceByMonth && Object.keys(h.aceByMonth).length);
-    html += '<div style="margin-top:10px;padding:9px 10px 8px;border:1px solid rgba(140,210,255,.14);border-radius:10px;background:rgba(255,255,255,.025)">';
-    html += '<div style="font-size:12px;color:#8ee7ff;margin-bottom:7px">月度 ACE <span style="font-size:10.5px;color:#7f9ab5">（'+(south?'7月 → 次年6月':'1月 → 12月')+'）</span></div>';
-    html += '<div style="display:grid;grid-template-columns:repeat(12,minmax(24px,1fr));gap:4px;align-items:end;height:92px">';
-    vals.forEach(function(v,ix){ var hp=Math.max(2,Math.round(v/maxM*62)); html += '<div style="height:88px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px"><span style="font:10px ui-monospace,Menlo,monospace;color:#cfe3f2">'+v.toFixed(2)+'</span><i title="'+(south?(monNames[months[ix]-1]||months[ix]+'月'):monNames[ix])+' ACE '+v.toFixed(2)+'" style="display:block;width:100%;height:'+hp+'px;min-height:2px;border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,#ff78b7,#8ee7ff)"></i><span style="font-size:10px;color:#7f9ab5">'+(south?(monNames[months[ix]-1]||months[ix]+'月'):monNames[ix])+'</span></div>'; });
-    html += '</div><div style="margin-top:6px;font-size:11px;color:#7f9ab5">月度合计 <b style="color:#cfe3f2">'+monthTotal.toFixed(2)+'</b>'+(hasMonthly?'':'　（旧档案没有月度分账，重新生成的台风才会显示）')+'</div></div>';
-  }
-  /* ---- 月度最强：每月巅峰最强台风 + 当月最强登陆 ---- */
-  {
-    const south = !!sk.south, sy = sk.start;
-    const months = south ? [7,8,9,10,11,12,1,2,3,4,5,6] : [1,2,3,4,5,6,7,8,9,10,11,12];
-    const monNames = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
-    const ymOf = m => (south ? (m >= 7 ? sy : sy+1) : sy) + '-' + String(m).padStart(2,'0');
-    const rows = months.map(function(m){
-      const key = ymOf(m);
-      let pk = null, lf = null;
-      list.forEach(function(h){
-        if(peakMonthKey(h) === key && (!pk || (h.peak||0) > (pk.peak||0))) pk = h;
-        (h.landings || []).forEach(function(L){
-          if(landingMonthKey(L) !== key) return;
-          const kt = landingKt(L);
-          if(!lf || kt > lf.kt) lf = {h:h, L:L, kt:kt};
-        });
-      });
-      return {m:m, key:key, pk:pk, lf:lf};
-    });
-    const anyRow = rows.some(r => r.pk || r.lf);
-    const mono2 = 'font-family:ui-monospace,Menlo,monospace';
-    html += '<div style="margin-top:8px;padding:9px 10px 8px;border:1px solid rgba(140,210,255,.14);border-radius:10px;background:rgba(255,255,255,.025)">';
-    html += '<div style="font-size:12px;color:#8ee7ff;margin-bottom:6px">月度最强 <span style="font-size:10.5px;color:#7f9ab5">（每月巅峰最强台风 · 当月最强登陆）</span></div>';
-    html += '<div style="display:grid;grid-template-columns:38px minmax(0,1.1fr) minmax(0,1.4fr);gap:4px 8px;align-items:center;font-size:11.5px">';
-    html += '<span style="color:#7e94a8;font-size:10.5px">月份</span><span style="color:#7e94a8;font-size:10.5px">最强台风</span><span style="color:#7e94a8;font-size:10.5px">最强登陆</span>';
-    rows.forEach(function(r){
-      html += '<span style="color:#7f9ab5;'+mono2+'">'+monNames[r.m-1]+'</span>';
-      if(r.pk){
-        html += '<span class="hitem" data-id="'+histId(r.pk)+'" style="cursor:pointer;display:flex;gap:5px;align-items:baseline;min-width:0">'+
-          '<b style="color:'+r.pk.color+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+shownName(r.pk)+'</b>'+
-          '<span style="'+mono2+';color:#c2d0dc;white-space:nowrap">'+toKt(r.pk.peak)+' kt</span></span>';
-      } else html += '<span style="color:#3f5265">—</span>';
-      if(r.lf){
-        html += '<span class="hitem" data-id="'+histId(r.lf.h)+'" style="cursor:pointer;display:flex;gap:5px;align-items:baseline;min-width:0">'+
-          '<b style="color:'+r.lf.h.color+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+shownName(r.lf.h)+'</b>'+
-          '<span style="color:#c8954a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+String(r.lf.L.c||'—')+'</span>'+
-          '<span style="'+mono2+';color:#ffb0a0;white-space:nowrap">'+Math.round(r.lf.kt)+' kt</span></span>';
-      } else html += '<span style="color:#3f5265">—</span>';
-    });
-    html += '</div>';
-    if(!anyRow) html += '<div style="margin-top:5px;font-size:10.5px;color:#7f9ab5">本季档案没有可用的巅峰时刻或登陆记录（旧档案可能缺少 best track）。</div>';
-    html += '</div>';
+    const _MK = monthlyStatsOf(list, sk);
+    const _mx = Math.max(0.0001, ..._MK.map(x=>x.ace));
+    const _NM = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+    html += '<div style="margin-top:10px;padding:9px 10px 8px;border:1px solid rgba(140,210,255,.14);'+
+      'border-radius:10px;background:rgba(255,255,255,.025)">'+
+      '<div style="font-size:12px;color:#8ee7ff;margin-bottom:7px">月度 ACE '+
+      '<span style="font-size:10.5px;color:#7f9ab5">（'+(sk.south?'7月 → 次年6月':'1月 → 12月')+
+      ' · 入账时按 YYYY-MM 分账）</span></div>'+
+      '<div style="display:grid;grid-template-columns:repeat(12,minmax(24px,1fr));gap:4px;align-items:end;height:92px">';
+    _MK.forEach(function(v,ix){ var av=+v.ace||0, hp=Math.max(2,Math.round(av/_mx*62));
+      html += '<div style="height:88px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px">'+
+        '<span style="font:10px ui-monospace,Menlo,monospace;color:#cfe3f2">'+av.toFixed(2)+'</span>'+
+        '<i title="'+v.key+' ACE '+av.toFixed(2)+'" style="display:block;width:100%;height:'+hp+
+        'px;min-height:2px;border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,#ff78b7,#8ee7ff)"></i>'+
+        '<span style="font-size:10px;color:#7f9ab5">'+_NM[ix]+'</span></div>'; });
+    html += '</div><div style="margin-top:6px;font-size:11px;color:#7f9ab5">月度合计 <b style="color:#cfe3f2">'+
+      _MK.reduce((a,x)=>a+x.ace,0).toFixed(2)+'</b></div></div>';
   }
   if(st) html += '<div>最强：<b style="color:'+st.color+'">'+shownName(st)+'</b>　'+
                  toKt(st.peak)+' kt　'+st.minP.toFixed(0)+' hPa　'+
@@ -23858,6 +24162,7 @@ function renderYrReview(force){
   let mhtml = '';
   const isHeat = _yrChart === "heat";
   const isMap = (_yrChart === "map" || _yrChart === "offmap" || isHeat);
+  const isMon = (_yrChart === "mon");
   /* 选中态用粉色渐变（与二次元主题同源），未选中的保持默认 chip */
   const ON = 'background:linear-gradient(180deg,#ffb3d6,#ff7fb4);color:#3d1229;border-color:#ffb3d6;font-weight:700';
   const chipOn = (id, on, txt, tip)=>
@@ -23868,19 +24173,41 @@ function renderYrReview(force){
     '<span style="font-size:11.5px;letter-spacing:.1em;color:#7e94a8">风季图</span>'+
     chipOn('yrChartMap',    _yrChart==="map",    '路径图',     '当年全部路径叠加 · 按实测强度着色')+
     chipOn('yrChartOffMap', _yrChart==="offmap", '官评路径图', '同一批路径，逐点换成业务定强读数 · 针眼台风整条曲线被压低')+
-    chipOn('yrChartHeat', isHeat, 'ACE 热力图', '入账点按实际位置和时间汇总')+
+    chipOn('yrChartHeat',   isHeat,              'ACE 热力图', '入账点按实际位置和时间汇总')+
     chipOn('yrChartOff',    _yrChart==="off",    '官评强度图', '实测巅峰 vs 官评，逐台风对照')+
-    (isHeat ? '<span style="font-size:11px;color:#8ee7ff">已记录 '+heatPoints.length+' 点 · ACE '+heatPoints.reduce((a,p)=>a+p.ace,0).toFixed(4)+'</span>' : isMap ?
+    chipOn('yrChartMon',    _yrChart==="mon",    '月度 ACE',   '月度 ACE / 月度最强 / 月度最强登陆')+
+    (isHeat ? '<span style="font-size:11px;color:#8ee7ff">已记录 '+heatPoints.length+' 点 · ACE '+
+        heatPoints.reduce((a,p)=>a+p.ace,0).toFixed(4)+'</span>'
+      : isMap ?
       '<button class="chip" id="yrMapTgl" style="font-size:11px;padding:2px 9px" title="切换显示范围">'+
         (_yrMapAll ? '全部扰动' : 'TS 及以上')+'</button>'+
       '<span style="font-size:11px;color:#5d7a94">'+mapped.length+' 条'+
         (_yrMapAll ? '' : '　另有 '+(withPath.length-mapped.length)+' 个未达热带风暴强度')+'</span>'
       :
-      '<span style="font-size:11px;color:#5d7a94">'+list.length+' 个台风　实测 vs 官评</span>')+
+      (isMon ? '<span style="font-size:11px;color:#5d7a94">'+list.length+' 个台风　12 个月逐点分账</span>'
+             : '<span style="font-size:11px;color:#5d7a94">'+list.length+' 个台风　实测 vs 官评</span>'))+
     '</div>';
-  mhtml += '<canvas id="yrMapCv" width="2000" height="'+(isMap?1080:760)+'" style="width:100%;height:auto;display:block;'+
+  /* 月份选择：选定后路径类视图只画该月的路径段（热力模式下无路径，不显示） */
+  if(!isHeat){
+    const _MONC = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+    const _mkMon = (v)=>'<button class="chip" data-mon="'+v+'" style="font-size:10.5px;padding:2px 8px;'+
+      (_yrSelMon===v?ON:'')+'">'+(v===0?'全季':_MONC[v-1])+'</button>';
+    const _mkeys = seasonMonthKeys(sk);
+    mhtml += '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:7px">'+
+      '<span style="font-size:11px;color:#7e94a8;letter-spacing:.1em">月份</span>'+
+      [0,1,2,3,4,5,6,7,8,9,10,11,12].map(_mkMon).join("")+
+      (_yrSelMon ? '<span style="font-size:11px;color:#8ee7ff">'+_mkeys[_yrSelMon-1]+
+        ' · 路径仅限该月</span>' : '<span style="font-size:11px;color:#5d7a94">全季路径</span>')+
+      '</div>';
+  }
+  mhtml += '<canvas id="yrMapCv" width="2000" height="'+(isMap?1080:(isMon?900:760))+'" style="width:100%;height:auto;display:block;'+
     'margin-top:6px;border-radius:10px;background:#050a12;border:1px solid rgba(140,210,255,.14)"></canvas>';
   if(isHeat) mhtml += '<div style="font-size:12px;color:#cfe3f2;margin-top:8px;line-height:1.6">热力值：入账 ACE 经空间高斯平滑后的局部叠加（非网格总量；≥8 饱和）<div style="height:12px;max-width:360px;border-radius:5px;background:linear-gradient(90deg,#ddd 0%,#fff 12.5%,#ffeb00 31.25%,#ff2300 62.5%,#ff00dc 100%)"></div><div style="display:flex;justify-content:space-between;max-width:360px;font:11px monospace"><span>0</span><span>1</span><span>2.5</span><span>5</span><span>8+</span></div><span style="color:#7f9ab5">仅含已归档、实际记录的入账点；旧档案无位置记录，不推测补造。显示合计为记录点 ACE，可能低于其他历史统计。</span>'+(!heatPoints.length?' <b>本季暂无可用入账位置记录。</b>':'')+'</div>';
+  if(isMon) mhtml += '<div style="font-size:11.5px;color:#8ee7ff;margin-top:8px">'+
+    (_yrSelMon ? seasonMonthKeys(sk)[_yrSelMon-1]+' 路径' : '全季路径')+
+    '（选上方月份后只画该月段）</div>'+
+    '<canvas id="yrMonMapCv" width="2000" height="760" style="width:100%;height:auto;display:block;'+
+    'margin-top:4px;border-radius:10px;background:#050a12;border:1px solid rgba(140,210,255,.14)"></canvas>';
   mhtml += (_yrChart === "offmap")
     ? '<div style="font-size:11px;color:#7f9ab5;margin-top:4px">颜色 = <b>官评</b>等级（非实测）：'+
       '针眼 / 极针眼被 ADT 系统性低估，整条曲线都比路径图那一版更冷色。</div>'
@@ -23910,6 +24237,29 @@ function renderYrReview(force){
     return '<div style="margin-top:10px;font-size:11.5px;color:#7e94a8;letter-spacing:.08em">'+t+
       (sub ? '<span style="margin-left:7px;letter-spacing:0;color:#5d7a94">'+sub+'</span>' : '')+'</div>';
   }
+  /* ================================================================
+     月度之最：月度 ACE / 月度最强 / 月度最强登陆（可点开台风回顾）
+     ================================================================ */
+  const MONC = ["1月","2月","3月","4月","5月","6月","7月","8月","9月","10月","11月","12月"];
+  const MS = monthlyStatsOf(list, sk);
+  html += yrHead('月度之最', 'ACE 逐点分账 · 点名字看回顾');
+  html += '<div style="display:grid;grid-template-columns:38px 52px 1fr 62px;gap:3px 6px;'+
+    'font-size:11px;'+mono+';align-items:center;margin-top:4px">'+
+    '<span style="color:#5d7a94">月</span><span style="color:#5d7a94">ACE</span>'+
+    '<span style="color:#5d7a94">最强 / 最强登陆</span><span style="color:#5d7a94;'+mono+'">kt</span>';
+  MS.forEach(r=>{
+    const has = r.ace>0 || r.best || r.land;
+    html += '<span style="color:'+(has?'#9fc4e0':'#3f5568')+'">'+MONC[r.m-1]+'</span>'+
+      '<span style="color:'+(r.ace>0?'#ffd08a':'#3f5568')+'">'+r.ace.toFixed(1)+'</span>'+
+      '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+
+        (r.best ? '<span class="hitem" data-id="'+histId(r.best)+'" style="cursor:pointer;color:'+r.best.color+'">'+
+          shownName(r.best)+'</span>' : '<span style="color:#3f5568">—</span>')+
+        (r.land ? ' <span class="hitem" data-id="'+histId(r.land)+'" style="cursor:pointer;color:#ffb86b" '+
+          'title="'+r.landPlace+' 登陆">⚑'+shownName(r.land)+'</span>' : '')+
+      '</span>'+
+      '<span style="text-align:right;color:#c2d0dc">'+Math.round(r.bestKt)+'</span>';
+  });
+  html += '</div>';
   /* ① 本季十强：按巅峰强度（不足 10 个就全列） */
   const t10 = top.slice(0, Math.min(10, top.length));
   html += yrHead('本季十强', '本季共 ' + top.length + ' 个');
@@ -23978,29 +24328,41 @@ function renderYrReview(force){
   const tgl = $("#yrMapTgl"), mcv = document.getElementById("yrMapCv");
   if(tgl) tgl.onclick = ()=>{ _yrMapAll = !_yrMapAll; renderYrReview(true); };
   const bH = $("#yrChartHeat");
-  if(bH) bH.onclick = ()=>{ if(_yrChart !== "heat"){ _yrChart = "heat"; renderYrReview(true); } };
-  const bM = $("#yrChartMap"), bO = $("#yrChartOff"), bOM = $("#yrChartOffMap");
+  if(bH)  bH.onclick  = ()=>{ if(_yrChart !== "heat"){    _yrChart = "heat";    renderYrReview(true); } };
+  const bM = $("#yrChartMap"), bO = $("#yrChartOff"), bOM = $("#yrChartOffMap"), bMon = $("#yrChartMon");
   if(bM)  bM.onclick  = ()=>{ if(_yrChart !== "map"){    _yrChart = "map";    renderYrReview(true); } };
   if(bOM) bOM.onclick = ()=>{ if(_yrChart !== "offmap"){ _yrChart = "offmap"; renderYrReview(true); } };
   if(bO)  bO.onclick  = ()=>{ if(_yrChart !== "off"){    _yrChart = "off";    renderYrReview(true); } };
+  if(bMon) bMon.onclick = ()=>{ if(_yrChart !== "mon"){    _yrChart = "mon";    renderYrReview(true); } };
+  mhtml && box.querySelectorAll("[data-mon]").forEach(b=>{
+    b.onclick = ()=>{ _yrSelMon = +b.dataset.mon; renderYrReview(true); };
+  });
+  const monKey = _yrSelMon ? seasonMonthKeys(sk)[_yrSelMon-1] : null;
+  const mapList = monKey ? clipPathsToMonth(mapped, monKey) : mapped;
   if(mcv){
-    if(isHeat){
-      mcv.width=2000; mcv.height=1080;
+    if(_yrChart === "heat"){
+      mcv.width = 2000; mcv.height = 1080;
       if(heatPoints.length){
         /* 仅用入账点确定范围，复制单点以适配现有路径投影。 */
-        const coords=heatPoints.map(p=>[p.lon,p.lat,0,"TROP"]);
-        if(coords.length===1) coords.push(coords[0].slice());
-        drawSeasonTrack(mcv,Y,[{trackPath:coords}],[],false,heatPoints);
+        const coords = heatPoints.map(p=>[p.lon,p.lat,0,"TROP"]);
+        if(coords.length === 1) coords.push(coords[0].slice());
+        drawSeasonTrack(mcv, Y, [{trackPath:coords}], [], false, heatPoints);
       }else if(mapped.length){
-        drawSeasonTrack(mcv,Y,mapped,list,false,heatPoints);
+        drawSeasonTrack(mcv, Y, mapped, list, false, heatPoints);
       }else{
-        const c=mcv.getContext("2d"); c.fillStyle="#6f8ba3"; c.font="28px sans-serif";
-        c.fillText("本季暂无可用 ACE 入账位置记录",30,80);
-        window._seasonAceHeat={count:0,total:0,max:0};
+        const c = mcv.getContext("2d");
+        c.fillStyle = "#6f8ba3"; c.font = "28px sans-serif";
+        c.fillText("本季暂无可用 ACE 入账位置记录", 30, 80);
+        window._seasonAceHeat = {count:0,total:0,max:0};
       }
     }else if(_yrChart === "map" || _yrChart === "offmap"){
       mcv.width = 2000; mcv.height = 1080;
-      drawSeasonTrack(mcv, Y, mapped, list, _yrChart === "offmap");
+      drawSeasonTrack(mcv, Y, mapList, list, _yrChart === "offmap");
+    }else if(_yrChart === "mon"){
+      mcv.width = 2000; mcv.height = 900;
+      drawYrMonthly(mcv, Y, list, sk, _yrSelMon);
+      const mmcv = document.getElementById("yrMonMapCv");
+      if(mmcv) drawSeasonTrack(mmcv, Y, mapList, list, false);
     }else{
       mcv.width = 2000; mcv.height = 760;
       drawYrOfficial(mcv, Y, list);
@@ -25059,6 +25421,106 @@ function dirScaleG(ang, g){
    · <b>环状化（170 kt 以上）时大幅收敛</b>：
      海燕那种成熟环状气旋正是几何规整的（实测仍保留极轻微起伏）
    ================================================================== */
+/* ==================================================================
+   对流爆发分级（CDG 黄金唱片 / VCDG+OW / ECDG+DG）
+   ==================================================================
+   用户口径（2021 雷伊 / 2004 Heta / 1992 Gay / 2026 白海豚）：
+   · 基本台风都会爆对流，就算到了巅峰也有 ≤−80℃ 的对流
+   · 海燕级怪物一定爆「黄金唱片」= ≤−80℃ 对流大面积包围风眼
+   · 雷伊（强度不算顶）把黄金唱片之上的白色对流也爆出来：VCDG+OW
+   · Heta：ECDG+DG 大面积白金唱片，全球只有南太能达到 ECDG，
+     因为南太对流层顶高；但也会导致风眼可能不完全清空
+     （类似 2026 白海豚 160 kt 都没清空凤眼）
+   · Gay：最强对流兼风切台，拥有部分白金唱片
+   全部走 shapeSeed 确定性 hash，不消耗 rnd()、不动物理与随机序列。
+   ================================================================== */
+var ST_PROD_BURST = null;      /* 当前绘制的爆发档，绘制完清空 */
+/* ==================================================================
+   卫星链路的形态收敛：强度必须与「结构整理程度」自洽
+   ==================================================================
+   痛点（用户实拍）：
+   · 93 kt（C2）的云图 orgK≈0.42 / tumorK≈0.56 / gapK≈0.5，
+     破碎成一小块偏心对流团 —— 「结构还没整理好，甚至热带风暴都不如」
+   · 176 kt 极强台仍被肿瘤与切变不对称削成半边黄盘
+   根因：stormGeom 直接采用快照里的 org / structK / tumorK 等早期字段，
+   巅峰快照没有随强度重新收敛，于是「强度上去了、形态还停在生成期」。
+   这里只在卫星产品链路与德沃扎克判读用的副本上收敛，
+   不写回 stormGeom / 物理状态 / 随机序列 / 主地图云系。
+   ================================================================== */
+function satShapeGeom(snap, g){
+  const o = Object.assign({}, g);
+  const v = o.vmax || 0;
+  const mature = clamp((v - 55)/45, 0, 1);      /* 55→100 kt：完全整合 */
+  const elite  = clamp((v - 110)/60, 0, 1);     /* 110→170 kt：环状化 */
+  o.orgK     = Math.max(o.orgK === undefined ? 1 : o.orgK, 0.55 + 0.42*mature);
+  o.tumorK   = (o.tumorK   || 0)*(1 - 0.82*mature);
+  o.exposeK  = (o.exposeK  || 0)*(1 - 0.72*mature);
+  o.gapK     = (o.gapK     || 0)*(1 - 0.78*mature);
+  o.eyeCollK = (o.eyeCollK || 0)*(1 - 0.72*mature);
+  o.eyeBandK = (o.eyeBandK || 0)*(1 - 0.72*mature);
+  o.asym     = (o.asym     || 0)*(1 - 0.68*elite);
+  o.shapeS   = (o.shapeS   || 0)*(1 - 0.72*elite);
+  o.eyeOff   = (o.eyeOff   || 0)*(1 - 0.55*elite);
+  return o;
+}
+/* ==================================================================
+   黄金唱片半径：固定物理尺度，不跟 rmw 走
+   ==================================================================
+   海燕实拍「−90℃ 温阶呈圆型分布达直径 200 km」→ 半径约 100 km。
+   此前用 rmw*(1.8+2.9*bk)：大环流 176 kt 的 rmw 可达 240 km，
+   唱片被算到 1000 km 以上、直接铺满视场；小 rmw 又缩成一小块。
+   现按爆发档给物理半径，再随强度小幅微调。
+   ================================================================== */
+function satPlateRadius(g){
+  const bg = g.burstGrade === undefined ? 0 : g.burstGrade;
+  const v  = g.vmax || 0;
+  /* 「比较大面积黄色」：冷云盾半径按环流尺寸取，不是固定 105 km。
+     海燕实拍 −90℃ 温阶呈圆型分布达直径 200 km，发生在 R34 偏小的
+     紧凑环流里；模拟器里温妮型 / 大环流台风的 CDO 会同步放大，
+     黄盘约占整个 CDO 直径的四成，外围仍是红 / 绿 / 蓝 / 灰白雨带。 */
+  const R = Math.max(g.R34 || 260, 120);
+  /* 图 315 实拍：淡黄 CDG 盘半径约占整个云系外径的六成，
+     旧 0.44*R34 只有两成出头，看起来是「小黄芯套一圈大红环」。
+     按环流尺寸放大到 ~0.72*R34（VCDG/ECDG 更宽），外围仍有
+     红→绿→蓝环带与灰白卷云羽的余地。 */
+  const base = [0, 0.72*R, 0.80*R, 0.88*R][bg] || 0.72*R;
+  return clamp(base, 180, 720)*(0.90 + 0.16*clamp((v - 120)/60, 0, 1));
+}
+function convBurstOf(snap, g){
+  const basin = (typeof basinOf==="function") ? basinOf(snap.lon, snap.lat) : "";
+  const spac  = (basin === "spac");                  // 南太平洋 160E–135W
+  const sd = shapeSeed(snap);
+  const bh = (sd*7919) % 1;                         // 确定性：与强度独立
+  const wind = g.vmax || 0;
+  const gold = (typeof goldKOf==="function") ? goldKOf(g) : 0;
+  const org  = clamp(g.orgK === undefined ? 1 : g.orgK, 0, 1);
+  const eyeQ = clamp((g.eyeQ===undefined?0:g.eyeQ)*(g.eyeVis===undefined?1:g.eyeVis),0,1);
+  const inten = clamp((wind - 45)/115, 0, 1);
+  /* 基本爆发：台风级起就有，巅峰必有零星 ≤−80℃ 对流 */
+  const base = clamp(0.18 + 0.62*inten + 0.20*org, 0, 1);
+  /* 黄金唱片：海燕级 goldK 高「一定」出；其余中强台靠 hash 概率 */
+  /* 海燕级怪物「一定」出黄金唱片：goldK 的完美形态判据在真实档案里
+     常年被 orgK 卡成 0（实测 71 条全 0），故另给一条结构达标通道。
+     海燕 170 kt / 8 km 针眼；Nangka 159 kt / 10 km 针眼同属此级。 */
+  const goldForce = gold > 0.55
+      || (wind >= 148 && eyeQ > 0.55 && org > 0.30 && (g.ercK||0) < 0.30);
+  const goldGrade = goldForce || (wind>120 && eyeQ>0.55 && bh>0.72);
+  /* VCDG+OW：雷伊型（强度不高也爆极限）、极强台、或完美唱片继续上冲 */
+  const raiLike = (bh > 0.97) && (wind > 80);
+  const vcdg = raiLike || (wind>165 && bh>0.55) || (gold>0.80 && bh>0.40);
+  /* ECDG+DG：全球只有南太（对流层顶高） */
+  const ecdg = spac && (wind>95) && (bh>0.45 || gold>0.45 || eyeQ>0.60);
+  let grade=0, k=base;
+  if(goldGrade){ grade=1; k=Math.max(k, 0.78 + 0.18*gold); }
+  if(vcdg){ grade=2; k=Math.max(k, 0.90); }
+  if(ecdg){ grade=3; k=1.0; }
+  /* 南太 ECDG：眼可能不完全清空（白海豚 160 kt 没清空凤眼）*/
+  const eyeFillK = (grade===3) ? (0.45 + 0.35*bh)
+                 : (grade===2 ? 0.12*bh : 0);
+  return {k:clamp(k,0,1), grade, gold, spac, eyeFillK, raiLike, bh,
+          label:["爆发对流","CDG 黄金唱片","VCDG+OW 白色对流",
+                 "ECDG+DG 白金唱片（南太）"][grade]};
+}
 function shapeSeed(snap){
   const s = String(snap.name||"") + "|" + String(snap.no||"") + "|" +
             (snap.lon||0).toFixed(1) + "|" + (snap.lat||0).toFixed(1);
@@ -25439,6 +25901,28 @@ function tbbAt(r, ang, g){
     const rrO = r / dirScaleG(ang, g);
     const core = 1 - clamp(Math.abs(rrO - g.rmw)/Math.max(1, g.rmw*0.62), 0, 1);
     cloud = Math.min(1, cloud + (1 - CAP90)*overK*Math.pow(core, 2.4));
+  }
+  /* ==================================================================
+     德沃扎克判读与卫星画面同源：大面积黄唱片不能判成 W+WMG
+     ==================================================================
+     dvRingScan / dvShadeOf 全靠 tbbAt 取温度，而 tbbAt 原本只看
+     goldKOf(g) —— 该判据在真实档案里常年被 orgK 卡成 0；
+     卫星画面却由 convBurstOf 的独立通道画出 CDG 黄盘。
+     于是出现「NRL 大面积黄色唱片，色阶串接却是 W+WMG、T6.6≈130 kt」。
+     现按同一爆发档把唱片区亮温抬到 CDG / VCDG / ECDG 温阶，
+     combo 与 T 值随之升级，155 / 176 kt 的形态判读才自洽。
+     ================================================================== */
+  const bGr = g.burstGrade === undefined ? 0 : g.burstGrade;
+  if(bGr >= 1){
+    const PR = satPlateRadius(g);
+    const rrB = r / dirScaleG(ang, g);
+    const inB = (g.eye > 0) ? Math.max(g.eye*1.20, 4) : Math.max(g.rmw*0.35, 6);
+    const plateB = sstep(inB*0.70, inB*1.30, rrB)
+                 * (1 - sstep(PR*0.94, PR*1.06, rrB));
+    /* LUT 反解：CDG ≤−84℃ 需 ≥0.864；给到 −89℃（0.925）让整圈都进 CDG，
+       VCDG+OW → −92℃，ECDG+DG → −95℃（LUT 最冷端） */
+    const lvB = (bGr===3) ? 1.0 : (bGr===2 ? 0.955 : 0.925);
+    cloud = Math.max(cloud, lvB*plateB);
   }
   return _tbbLut[(cloud*256)|0];              // 查表（cloud=1 → −95℃，0 → +20℃）
 }
@@ -26821,95 +27305,6 @@ function satNaturalRGB(cl){
   return [lum, lum*0.995, lum*0.99, a];
 }
 /* ==================================================================
-   NRL 增强红外卫星云图（参考 STORM_INC / TCS 的呈现）
-   ==================================================================
-   · 云量场仍用 cloudField() 的物理包络（眼 / 眼壁 / CDO / 螺旋雨带），
-     但输出改为<b>云顶亮温</b>，再套 NRL-Monterey 经典增强色标：
-       晴空灰 → 暖云边白 → −32℃ 青蓝 → −50℃ 深蓝 → −70℃ 绿
-       → −80℃ 红/橙 → 更冷黄
-   · satCloudSignal() 在包络上叠加多尺度 fbm 对流团 / 碎云 /
-     外缘破口，让云系呈现卫星图上「一簇簇对流 + 螺旋雨带」的
-     真实形态，而不是一块规整圆盘。
-   · 暖温段（20℃→−32℃ 灰到白）自然形成冷云外围的白色亮边。
-   ================================================================== */
-function _fbm5n(x, y){
-  let v = 0, amp = 0.6, mx = 0;
-  for(let i=0;i<5;i++){ v += amp*_vnoise(x, y); mx += amp; x *= 2.03; y *= 2.03; amp *= 0.5; }
-  return v/mx;
-}
-function nrlColor(c){
-  /* NRL-Monterey longwave IR 增强色标；输入为云顶亮温(℃) */
-  const mix = (a,b,t)=>[a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t];
-  if(c > -32){
-    const g0 = c > 20 ? 96 - 7*(c - 20) : 96 + 2.9*(20 - c);
-    const q = clamp(g0, 0, 255);
-    return [q, q, q];
-  }
-  if(c > -50.5) return mix([0,218,255],   [0,0,180],     (-32 - c)/18.5);
-  if(c > -69.5) return mix([142,255,0],   [0,159,0],     (-50.5 - c)/19.0);
-  if(c > -79.5) return mix([255,0,0],     [153,106,38],  (-69.5 - c)/10.0);
-  return mix([255,255,0], [241,157,42], Math.min(1, (-79.5 - c)/10.5));
-}
-function satCloudSignal(r, ang, g, cl){
-  if(!(cl > 0.015)) return 0;
-  const rmw = Math.max(g.rmw || 25, 8);
-  const sn  = g.sn || 1;
-  const R34 = Math.max(g.R34 || 120, 60);
-  const ux = Math.cos(ang)*r, uy = Math.sin(ang)*r;
-  const seed = ((R34*0.013 + rmw*0.071 + (g.vmax||60)*0.019) % 97) + 3.1;
-  const rad = Math.max(r/rmw, 0.28);
-  /* 旋臂手性：与 cloudField 同向（北半球把旋臂向外顺时针甩开 / 向内逆时针卷入） */
-  const twist = sn*((g.rot||0)*0.18 - 1.35*Math.log(0.28 + rad));
-  const cs = Math.cos(twist), ss = Math.sin(twist);
-  const tx = (cs*ux - ss*uy)/(R34*0.24), ty = (ss*ux + cs*uy)/(R34*0.24);
-  const n1 = _fbm5n(tx*0.60 + seed, ty*0.60 - seed*0.7);
-  const n2 = _fbm5n(tx*1.70 + 7.3, ty*1.70 - 2.1);
-  const n3 = _fbm5n(ux/(R34*0.075) + seed*2.1, uy/(R34*0.075) - seed);
-  const cluster = sstep(0.11, 0.40, n1 + 0.24*(n2 - 0.25));
-  const outer = sstep(R34*0.32, R34*0.88, r);
-  const holes = 1 - 0.58*outer*(1 - cluster);
-  /* 内核 CDO 保持密实（强台风的中心云盾），外围才打散成对流团 */
-  let sig = cl*(0.62 + 0.42*cluster + 0.28*(n2 - 0.25))*holes;
-  sig += 0.20*cl*sstep(0.28, 0.52, n2)*(0.4 + 0.6*outer);
-  sig += (n3 - 0.25)*0.16*Math.min(1, cl*2)*(0.40 + 0.60*cluster);
-  sig = sstep(0.10, 0.50, sig)*0.90;
-  /* 云顶内部的对流塔 / 上升气流纹理（避免 CDO 一片死白） */
-  const tex = (n2 - 0.25)*1.15 + (n3 - 0.25)*0.75;
-  sig = sig*(1 + 0.42*tex);
-  return clamp(sig, 0, 0.96);
-}
-function satNRLTemp(sig, wind){
-  const ramp01 = (a,b,x)=>clamp((x-a)/(b-a), 0, 1);
-  const broad = 4 + 6*ramp01(45, 175, wind);
-  const deck  = -55 - 16.5*ramp01(100,145,wind) - 5.8*ramp01(145,160,wind)
-              - 4.5*ramp01(160,175,wind) - 4*ramp01(175,215,wind);
-  let T = 28 - 100*sig - broad*sstep(0, 0.72, sig);
-  const dd = deck + 60*(0.88 - sig);
-  T = T + (Math.min(T, dd) - T)*sstep(0.60, 0.87, sig);
-  return T;
-}
-function satNRLRGB(sig, wind){
-  return nrlColor(satNRLTemp(sig, wind));
-}
-/* ==================================================================
-   IR-BW（红外黑白）云图着色：冷云顶越白，晴空暗灰，眼区暗洞
-   ==================================================================
-   参考站默认卫星色标之一（IR-BW / NRL / BD 三选一，现用 IR-BW）：
-   · 云顶越冷（sig 越大）→ 灰阶越亮，对流塔近纯白
-   · 晴空 → 深灰近黑（约 #181818）
-   · 薄云 / 暖云边 → 中灰，形成自然的明暗过渡
-   ================================================================== */
-function satBWRGB(sig, wind){
-  const q = clamp(sig/0.90, 0, 1);
-  const v = 30 + 222*Math.pow(q, 0.82);
-  return [v, v, v];
-}
-function satBWColorT(T){
-  const q = clamp((28 - T)/118, 0, 1);
-  const v = 30 + 222*Math.pow(q, 0.82);
-  return [v, v, v];
-}
-/* ==================================================================
    云系渲染：<b>WebGL 片元着色器</b>（不再逐像素 CPU 光栅）
    ==================================================================
    此前云图是把 cloudField() 在 CPU 上<b>逐像素</b>调用
@@ -27409,6 +27804,13 @@ function glCloudLayer(c, W, H, g, RMAX, seed, mode, dayF){
    （含兩版結合 REAL_SAT_CORE / 增厚 REAL_SAT_THICK）。
    ================================================================== */
 var REAL_SAT_ON = false;
+/* 兼容别名：旧存档 / 控制台若仍设 SAT_IRBW_ON，等同切到 irbw 档 */
+Object.defineProperty(window,"SAT_IRBW_ON",{
+  get:function(){ return SAT_IR_PALETTE!=="old"; },
+  set:function(v){ if(v && SAT_IR_PALETTE==="old") SAT_IR_PALETTE="irbw";
+                   if(!v) SAT_IR_PALETTE="old"; },
+  configurable:true
+});
 /* 巔峰雲圖渲染方案：false=舊版灰白圓盤（預設） / true=真彩衛星合成。
    只影響 stView=sat 與 erc 兩個視圖；IR / IR-BD / VIS / 風場 / 氣壓 /
    路徑 / 預報等其餘視圖各走自己的繪製函式，不受此開關影響。 */
@@ -27662,38 +28064,606 @@ function drawRealSatComposite(c,W,H,F,cx,cy,km1,g0,RMAX,snap,h,ercMode){
     ["THICK=false 對照","#ffb84d"]]);
 }
 
+
+/* ==================================================================
+   IR-BW 增强红外巅峰云图（参考 STORM_INC · TCS-SIM ENGINE v2.0 呈现）
+   ==================================================================
+   由使用者提供的「其他 AI 改版」并入，仅取巅峰云图这一块：
+   · 物理包络仍是 cloudField()（眼 / 眼壁 / CDO / 螺旋雨带）
+   · satCloudSignal() 叠多尺度 fbm 对流团 / 碎云 / 外缘破口
+   · satBWRGB() 输出 IR-BW 灰阶：冷云顶越白、晴空暗灰、眼区暗洞
+   · 色标改「云顶亮温 ℃」，560px 上限光栅后放大（移动端不卡）
+   主线旧版 drawPeakSat 完全保留：SAT_IRBW_ON=false（默认）走旧版，
+   true 走 drawPeakSatIrBw；两者都仍尊重 REAL_SAT_ON（真彩合成优先）。
+   ================================================================== */
+/* ==================================================================
+   NRL 增强红外卫星云图（参考 STORM_INC / TCS 的呈现）
+   ==================================================================
+   · 云量场仍用 cloudField() 的物理包络（眼 / 眼壁 / CDO / 螺旋雨带），
+     但输出改为<b>云顶亮温</b>，再套 NRL-Monterey 经典增强色标：
+       晴空灰 → 暖云边白 → −32℃ 青蓝 → −50℃ 深蓝 → −70℃ 绿
+       → −80℃ 红/橙 → 更冷黄
+   · satCloudSignal() 在包络上叠加多尺度 fbm 对流团 / 碎云 /
+     外缘破口，让云系呈现卫星图上「一簇簇对流 + 螺旋雨带」的
+     真实形态，而不是一块规整圆盘。
+   · 暖温段（20℃→−32℃ 灰到白）自然形成冷云外围的白色亮边。
+   ================================================================== */
+function _fbm5n(x, y){
+  let v = 0, amp = 0.6, mx = 0;
+  for(let i=0;i<5;i++){ v += amp*_vnoise(x, y); mx += amp; x *= 2.03; y *= 2.03; amp *= 0.5; }
+  return v/mx;
+}
+function nrlColor(c){
+  /* NRL-Monterey longwave IR 增强色标；输入为云顶亮温(℃) */
+  const mix = (a,b,t)=>[a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t];
+  if(c > -32){
+    const g0 = c > 20 ? 96 - 7*(c - 20) : 96 + 2.9*(20 - c);
+    const q = clamp(g0, 0, 255);
+    return [q, q, q];
+  }
+  if(c > -50.5) return mix([0,218,255],   [0,0,180],     (-32 - c)/18.5);
+  if(c > -69.5) return mix([142,255,0],   [0,159,0],     (-50.5 - c)/19.0);
+  if(c > -79.5) return mix([255,0,0],     [153,106,38],  (-69.5 - c)/10.0);
+  /* ≤−79.5℃ 黄 = CDG 黄金唱片；再冷转白 = VCDG+OW / ECDG+DG 白金唱片
+     （2021 雷伊把黄色之上的白色对流也爆了出来）*/
+  if(c > -86) return mix([255,255,0], [255,245,150], (-79.5 - c)/6.5);
+  if(c > -92) return mix([255,245,150], [255,255,255], (-86 - c)/6.0);
+  return [255,255,255];
+}
+function satCloudSignal(r, ang, g, cl){
+  if(!(cl > 0.015)) return 0;
+  const rmw = Math.max(g.rmw || 25, 8);
+  const sn  = g.sn || 1;
+  const R34 = Math.max(g.R34 || 120, 60);
+  const ux = Math.cos(ang)*r, uy = Math.sin(ang)*r;
+  const seed = ((R34*0.013 + rmw*0.071 + (g.vmax||60)*0.019) % 97) + 3.1;
+  const rad = Math.max(r/rmw, 0.28);
+  /* 旋臂手性：与 cloudField 同向（北半球把旋臂向外顺时针甩开 / 向内逆时针卷入） */
+  const twist = sn*((g.rot||0)*0.18 - 1.35*Math.log(0.28 + rad));
+  const cs = Math.cos(twist), ss = Math.sin(twist);
+  const tx = (cs*ux - ss*uy)/(R34*0.24), ty = (ss*ux + cs*uy)/(R34*0.24);
+  const n1 = _fbm5n(tx*0.60 + seed, ty*0.60 - seed*0.7);
+  const n2 = _fbm5n(tx*1.70 + 7.3, ty*1.70 - 2.1);
+  const n3 = _fbm5n(ux/(R34*0.075) + seed*2.1, uy/(R34*0.075) - seed);
+  const cluster = sstep(0.11, 0.40, n1 + 0.24*(n2 - 0.25));
+  const outer = sstep(R34*0.32, R34*0.88, r);
+  const holes = 1 - 0.58*outer*(1 - cluster);
+  /* ==================================================================
+     卫星图专用「眼清晰度」：好眼圆润深邃，烂眼照旧杂云多
+     ==================================================================
+     针眼（直径 10–15 km）此前在云图上被 fbm 噪声与 sstep 阈值抹成
+     一坨白：眼腔 cl≈0.7、sig≈0.9，完全没有暗洞 —— 159 kt 的针孔眼
+     在真实红外图上是清晰的小黑点，不可能看不到。
+     按 eyeQ×eyeVis×eyeDepth 推出清晰度；强台深眼即使 eyeVis 偏低
+     也被判为清晰，弱台 / 低眼质 / 刚成形的烂眼仍是杂云填塞。
+     ================================================================== */
+  const eye = (g.eye || 0);
+  const eq  = clamp((g.eyeQ === undefined ? 1 : g.eyeQ)*(g.eyeVis === undefined ? 1 : g.eyeVis), 0, 1);
+  const dph = clamp(g.eyeDepth === undefined ? 0 : g.eyeDepth, 0, 1);
+  const deepOn = (typeof SAT_EYE_DEEP_ON === "undefined") || SAT_EYE_DEEP_ON;
+  const clarity0 = deepOn ? clamp(0.55*eq + 0.90*dph, 0, 1) : 0;
+  /* ECDG 南太：对流层顶极高，但风眼可能不完全清空（杂云填塞）*/
+  const eFill = (g.eyeFillK === undefined ? 0 : g.eyeFillK);
+  const clarity = clarity0*(1 - 0.55*eFill);
+  /* 眼内 → 1，眼壁外 → 0：只在眼区抑制噪声，外围对流团不受影响 */
+  const eyeM = eye > 0 ? (1 - sstep(eye*0.88, eye*2.05, r)) : 0;
+  const calm = eyeM*clarity;
+  /* 内核 CDO 保持密实（强台风的中心云盾），外围才打散成对流团 */
+  let sig = cl*(0.62 + 0.42*cluster + 0.28*(n2 - 0.25))*(1 - 0.30*calm*holes);
+  sig += 0.20*cl*sstep(0.28, 0.52, n2)*(0.4 + 0.6*outer)*(1 - 0.75*calm);
+  sig += (n3 - 0.25)*0.16*Math.min(1, cl*2)*(0.40 + 0.60*cluster)*(1 - 0.85*calm);
+  /* 清晰眼的 sstep 下沿调低：保住 cloudField 的「井底暗 → 井口内缘渐亮」
+     径向渐变（深邃感来源），否则 cl 0.055~0.2 会被一律压成 0 丢掉立体 */
+  sig = sstep(0.10 - 0.075*calm, 0.50 - 0.10*calm, sig)*0.90;
+  /* 云顶内部的对流塔 / 上升气流纹理（避免 CDO 一片死白） */
+  const tex = (n2 - 0.25)*1.15 + (n3 - 0.25)*0.75;
+  sig = sig*(1 + 0.42*tex*(1 - 0.85*calm));
+  /* ==================================================================
+     云量分层：内核 CDO 深邃密实，外围螺旋雨带之间必须透出黑海面
+     ==================================================================
+     改前 10～150 km 的 sig 常年 0.87～0.96、200 km 仍有 0.56 ——
+     整幅是一坨均匀灰白螺旋（"这个云量…"）：没有晴空缝隙、
+     没有雨带层次，CDO 也不显深邃。186 kt / R34 922 km 的大环流
+     尤其明显，云把整个视场铺满。
+     现按与 cloudField 同源的对数螺旋相位切出雨带间隙：
+     · r < rmw×1.55：CDO 内核不受影响（保持密实 + 深井）
+     · r > rmw×2.9：雨带间最多削掉 82% 信号，晴空底色透出
+     · 环状化 ak 越高（annular TC 外围少雨带），缝隙越干净
+     · R34 之外再整体渐隐，不让厚云铺到风圈外很远
+     ================================================================== */
+  /* 强台 CDO 更宽更密实：雨带缝隙整体外推，别把眼壁冷云顶也削掉 */
+  const coreScale = 1 + 0.9*clamp(((g.vmax||0) - 90)/90, 0, 1);
+  const innerK = 1 - sstep(rmw*2.6*coreScale, rmw*4.6*coreScale, r);
+  const thB = ang*sn - Math.log(Math.max(rad, 0.30))*3.1 + (g.rot||0)*sn;
+  /* 雨带相位回到改前那版：不叠 fbm 扰动（扰动后反而切成等间距放射条纹，
+     用户指认的「工整」正是那版）。黄阶禁区等其它修正保留。 */
+  const band = 0.5 + 0.5*Math.sin(3.0*thB + 0.8*Math.sin(ang*2));
+  const gapK = (1 - innerK)*(1 - sstep(0.26, 0.70, band));
+  const akK  = clamp(g.ak === undefined ? 0 : g.ak, 0, 1);
+  sig *= (1 - gapK*(0.55 + 0.27*akK)*(0.40 + 0.60*outer));
+  sig *= (1 - 0.42*sstep(R34*0.72, R34*1.45, r));
+  /* 眼壁亮环：暗洞外的白色云墙更厚更亮，与井底形成陡峭对比。
+     NRL / BD 分段色阶上尤其能显出「一圈冷云环」。
+     烂眼 calm→0 完全不生效，依旧是眼壁断口与眼内云絮。 */
+  const rOut = Math.max(rmw*1.15, eye*2.8);
+  const ring = clarity*sstep(eye*0.95, eye*1.28, r)*(1 - sstep(eye*1.7, rOut, r));
+  /* ==================================================================
+     小眼 = 眼壁更陡更高 → 对流更强、云顶更冷
+     ==================================================================
+     Dvorak / CIMSS：针孔眼（直径 10–20 km）常伴最冷的眼壁云顶，
+     NRL 增强色标里 ≤−79.5℃ 的黄色应当围绕眼壁成片出现。
+     此前 ring 只加 0.075，且 satNRLTemp 只看风速不看眼径，
+     于是 157 kt 的 Cimaron 也只有零星黄点。
+     紧凑度 = 清晰度 × 小眼程度 × 强度，只作用于眼壁环带。
+     ================================================================== */
+  const compact = clarity*clamp((26 - eye*2)/20, 0, 1)
+                        *clamp(((g.vmax||0) - 90)/70, 0, 1);
+  sig += (0.075 + 0.20*compact)*ring*cl;
+  /* ==================================================================
+     对流爆发：≤−80℃ 冷云盾（CDG 环）随档位加宽加厚
+     ==================================================================
+     海燕级「黄金唱片」是 −90℃ 温阶呈圆型分布达直径 200 km，
+     即一大片极冷对流完整包围风眼；普通台风只有零星星点。
+     discOut 按 rmw 推到 4.3×（≈200 km），与 goldRingRGB 同口径。
+     ================================================================== */
+  const bk   = clamp(g.burstK === undefined ? 0 : g.burstK, 0, 1);
+  const bgd  = g.burstGrade === undefined ? 0 : g.burstGrade;
+  /* 唱片冷云盾半径走固定物理尺度（与光栅器 / Dvorak 判读同源）*/
+  const discOut = (g.burstGrade >= 1) ? satPlateRadius(g) : rmw*(1.8 + 2.9*bk);
+  const disc = bk*sstep(eye*0.95, eye*1.5, r)*(1 - sstep(rmw*1.3, discOut, r));
+  /* 普通爆发（grade0）只给三成盘状加成：93 kt 的 CDO 应是一片完整
+     红/绿阶云盾 + 零星 −80℃ 对流塔，而不是比 176 kt 还大的整片黄唱片。
+     唱片档（grade>=1）才铺满黄盘（另由光栅器按半径直接叠色保证正圆）。 */
+  const gdF = (bgd >= 1) ? 1 : 0.28;
+  sig += (0.10 + 0.30*bk)*disc*cl*gdF;
+  /* ==================================================================
+     海燕实拍（CDG 黄金唱片）：正圆均匀黄盘 + 宽红环 + 甩出的螺旋雨带
+     ==================================================================
+     2013 海燕的增强红外是一枚「圆规画出来的」巨大黄盘，眼在正中，
+     盘外一圈完整红环，再往外绿/蓝，且西北侧拖出一条长螺旋雨带。
+     之前 disc 的黄阶地板被 fbm 纹理咬出锯齿、红环只靠色标自然过渡很薄，
+     外围雨带又被云量分层的 gapK 削掉 —— 看着像一块有缺口的饼。
+     grade>=1（黄金唱片及以上）时：
+     · 盘内按 disc 抹平纹理 → 均匀正圆
+     · 盘外 0.30×rmw 宽的红环强制抬到 −70~−79℃ 红阶
+     · 一条主螺旋雨带从盘缘甩出，叠加黄/红对流团
+     ================================================================== */
+  if(bgd >= 1){
+    const flat = disc*sstep(0.30, 0.72,bk);
+    sig = sig*(1 - 0.55*flat) + 0.90*flat;
+    /* 红环在光栅器里按半径直接叠色（此处温度已被爆发冷却压到黄白地板，
+       靠 sig 反推红阶不可靠）——见 drawPeakSatNRL 的 goldRing 段 */
+    /* 主螺旋雨带：回到改前那版（纯 sin(2θ) 弯月 + 破碎黄/红对流团）。
+       雨带「不黄」由下方盘外 sig 软压缩与光栅器黄阶禁区保证，
+       不需要在雨带形态本身上动手。 */
+    const th = ang*sn - Math.log(Math.max(rad,0.30))*3.1 + (g.rot||0)*sn;
+    const arm = 0.5 + 0.5*Math.sin(2.0*th + 1.1);
+    const armR = sstep(discOut*0.95, discOut*1.25, r)*(1 - sstep(R34*1.05, R34*1.65, r));
+    const band2 = armR*sstep(0.55, 0.86, arm);
+    if(band2 > 0.05) sig = Math.max(sig, (0.62 + 0.24*band2)*cl*(0.55 + 0.45*cluster));
+  }
+  /* 把 CDO 环带整体抬进 ≤−80℃ 黄阶：
+     · 普通爆发只在 disc 最密的核心小块达标 → 巅峰也有可见黄对流
+     · 黄金唱片（grade≥1）整圈 disc 都达标 → 大面积黄环包围风眼（海燕型）
+     · VCDG / ECDG 再由此往上叠白色 OW 塔 */
+  const burstFloor = 0.84 + 0.09*bk + (bgd >= 1 ? 0.020 : 0);
+  if(disc > (bgd >= 1 ? 0.18 : 0.55))
+    sig = Math.max(sig, burstFloor - 0.06*(1 - disc));
+  if(bgd >= 2){
+    /* VCDG / ECDG：眼壁内侧再叠一层过冲顶对流塔（白金唱片）*/
+    const ow = sstep(eye*1.05, eye*1.6, r)*(1 - sstep(rmw*1.5, rmw*3.4, r));
+    sig += (bgd===3 ? 0.30 : 0.24)*ow*cl;
+    /* 白对流是「黄金唱片之上」的局部塔：把信号抬过白阶阈值，
+       黄环整体不被染白（雷伊 VCDG+OW / Heta ECDG+DG）*/
+    if(ow > 0.28 && cl > 0.20)
+      sig = Math.max(sig, 0.945 + 0.015*Math.min(1, (ow - 0.28)/0.42));
+  }
+  /* ==================================================================
+     井底压暗：红外图上风眼是「暖的低云 / 海面」，灰度应接近晴空
+     ==================================================================
+     只压井底中心（r<eye），向眼缘放开，于是形成
+     黑井底 → 井壁内缘渐亮 → 眼壁白墙 的陡峭三段对比，
+     这就是「深不见底」的观感；10 km 针眼因此成为清晰的小黑点，
+     而不是被噪声明度抬成灰斑。烂眼 clarity→0 完全不受影响。
+     ================================================================== */
+  const core = clarity*(1 - sstep(eye*0.25, eye*1.05, r));
+  sig *= (1 - 0.72*core);
+  /* ================================================================
+     黄阶只属于核心唱片盘：盘外雨带最冷停在红阶
+     ================================================================
+     satNRLTemp 实测：sig≥0.89 才进 NRL 黄阶（≤−79.5℃），
+     0.88 对应 −77.9℃ 的橙红。CDO 基础项在 cl≈0.95 时本就可到
+     0.90+，于是整片云盾都会被染成黄 —— 正是「全部范围都 −80℃ 以上」。
+     grade≥1 时把红环外缘之外的 sig 钳在 0.88：
+     · 雨带保留蓝 / 绿 / 红 / 灰白层次，绝不出现黄或白
+     · 盘内不受影响，仍由光栅器按半径铺满大面积黄盘
+     ================================================================ */
+  if(bgd >= 1 && r > satPlateRadius(g)*1.20){
+    /* ================================================================
+       盘外径向色阶：红 → 绿 → 蓝，不是压成一片红
+       ================================================================
+       sig→亮温（NRL）：0.86≈−77℃ 红棕阶、0.80≈−69℃ 绿阶、
+       0.60≈−49℃ 蓝阶。上限随半径递减，云场自身的螺旋间隙负责
+       切出环带纹理；黄阶（sig≥0.89）仍只在核心唱片盘内出现。
+       ================================================================ */
+    const pr = satPlateRadius(g);
+    const cap = 0.86 - 0.28*sstep(pr*1.20, R34*1.30, r);
+    /* VCDG / ECDG 的「黄金唱片之上」白色过冲顶塔要留通道：
+       只禁黄阶，不把 OW 白塔一起削掉（雷伊 VCDG+OW / Heta ECDG+DG）。 */
+    const owOK = (bgd >= 2 && sig > 0.945);
+    if(sig > cap && !owOK) sig = cap + (sig - cap)*0.22;
+  }
+  return clamp(sig, 0, 0.96);
+}
+function satNRLTemp(sig, wind, cold, burst, grade){
+  const ramp01 = (a,b,x)=>clamp((x-a)/(b-a), 0, 1);
+  const broad = 4 + 6*ramp01(45, 175, wind);
+  /* cold：紧凑深眼（小眼 + 高眼质）带来的额外云顶冷却 */
+  const cd = clamp(cold === undefined ? 0 : cold, 0, 1);
+  /* 对流爆发：眼壁云顶整体再压冷，VCDG/ECDG 触到 ≤−92℃ 白阶 */
+  const bk = clamp(burst === undefined ? 0 : burst, 0, 1);
+  const bg = grade || 0;
+  /* 「基本台风巅峰也有 −80℃ 对流」指的是零星对流塔，
+     不是整片 CDO 都压到黄阶 —— 全局冷却一给满，176 kt / R34 866 km
+     的大环流会被染成一整块千公里级的淡黄，远大于海燕 CDG 环直径 200 km。
+     黄盘改由光栅器按 satPlateRadius 的固定物理尺度直接叠色（居中正圆），
+     这里只留四成左右的辅助冷却，负责外围红/绿/蓝层次与零星对流塔。 */
+  const boost = bg >= 1 ? 0.45 : 0.30;
+  const deck  = -55 - 16.5*ramp01(100,145,wind) - 5.8*ramp01(145,160,wind)
+              - 4.5*ramp01(160,175,wind) - 4*ramp01(175,215,wind)
+              - 11*cd - 24*bk*boost;
+  let T = 28 - 100*sig - broad*sstep(0, 0.72, sig)
+          - 7*cd*sstep(0.55, 0.88, sig) - 15*bk*boost*sstep(0.35, 0.78, sig);
+  if(bg === 0 && sig > 0.93) T -= 9*(sig - 0.93)/0.07;   /* 零星过冲对流塔 */
+  /* deck 下压只给最极冷的对流核：此前 sstep(0.60,0.87) 让所有 sig>0.87
+     的外围云都被拉到 −92℃ 再被 −86℃ 地板压成黄白，176 kt 大环流于是
+     整片千公里级淡黄。黄盘现在由光栅器按固定物理尺度叠色，这里只留核心。 */
+  const dd = deck + 60*(0.88 - sig);
+  T = T + (Math.min(T, dd) - T)*sstep(0.87, 0.96, sig);
+  /* 黄阶地板：整体云盾最冷停在 −86℃ 上下的黄／黄白，
+     纯白只由 OW 过冲顶塔局部触发 —— 否则整片 CDO 会被染成白，
+     就没有「黄金唱片（−80℃ 以上对流大面积包围风眼）」了 */
+  if(T < -86) T = -86 + (T + 86)*0.04;
+  return T;
+}
+function satNRLRGB(sig, wind){
+  return nrlColor(satNRLTemp(sig, wind));
+}
+/* 统一的「云顶亮温」：所有 IR / 增强红外产品共用同一份物理，
+   通道之间只差色标（LUT），不再各画一套互相矛盾的云场 */
+function stProdTemp(sig, wind, cold){
+  const b = ST_PROD_BURST;
+  return satNRLTemp(sig, wind, cold, b ? b.k : 0, b ? b.grade : 0);
+}
+/* 通道色标：sig(0~1 云顶信号) → RGB。tbb 用于静态色标条（直接给温度）。*/
+var ST_PROD_TICKS = {
+  sat:[-100,-95,-90,-75,-60,-45,-30,-15,0,15,28],
+  ir: [30,10,-10,-30,-50,-70,-90],
+  irbd:[30,10,-10,-30,-50,-70,-90],
+  irbdl:[30,10,-10,-30,-50,-70,-90],
+  irott:[30,0,-30,-50,-65,-80,-90],
+  irrammb:[50,40,0,-20,-40,-70,-100],
+  vis:[0,0.25,0.5,0.75,1.0]
+};
+function stProdLUT(mode, sigOrT, wind, cold, isBar){
+  const T = isBar ? sigOrT : stProdTemp(sigOrT, wind, cold);
+  switch(mode){
+    case "sat": {
+      const pal = (typeof SAT_IR_PALETTE!=="undefined" && SAT_IR_PALETTE!=="old")
+                ? SAT_IR_PALETTE : "irbw";
+      const p2=satPalNow();
+      if(p2==="nrl"){
+        const bb=ST_PROD_BURST;
+        if(!isBar && bb && bb.grade>=2 && sigOrT>0.948) return [255,255,255];
+        return nrlColor(T);
+      }
+      if(p2==="bd")  return bdColor(T);
+      return isBar ? satBWColorT(T) : satBWRGB(sigOrT, wind);
+    }
+    case "ir":     return irColorRGB(T);
+    case "irbd":
+    case "irbdl":  return irGrayRGB(T);
+    case "irott":  return irOttRGB(T);
+    case "irrammb":return irRammbRGB(T);
+    case "vis":    { const v=isBar?sigOrT:sigOrT;
+      const q=clamp(v*0.92+0.06,0,1)*255; return [q,q,q*0.985]; }
+    default:       return satBWRGB(sigOrT, wind);
+  }
+}
+var ST_PROD_NAME = {
+  sat:"巅峰云图", vis:"可见光 VIS", ir:"IR 增强红外",
+  irbd:"IR-BD 黑白红外（无地标）", irbdl:"IR-BDL 带地标 FLOATER",
+  irott:"IR-OTT 过冲顶", irrammb:"IR-RAMMB Fire & Ice"
+};
+var ST_PROD_NOTE = {
+  sat:"红外云顶亮温产品 · 深邃 CDO / 圆润眼 / 烂眼杂云填塞",
+  vis:"可见光反照率 · 云顶越高越白 · 依赖日照",
+  ir:"增强色标：白/红=深对流（云顶极冷），蓝黑=暖海面",
+  irbd:"灰度：云顶越冷越白（低温=高云=强对流）",
+  irbdl:"灰度 + 经纬网格 / 海岸线（FLOATER 定位产品）",
+  irott:"过冲顶增强：Dvorak 色阶，≤−85℃ 转白＝穿透对流层顶",
+  irrammb:"CIRA/RAMMB Fire & Ice：红黄暖端、白黑中低云、青紫极冷云顶"
+};
+/* ==================================================================
+   IR-BW（红外黑白）云图着色：冷云顶越白，晴空暗灰，眼区暗洞
+   ==================================================================
+   参考站默认卫星色标之一（IR-BW / NRL / BD 三选一，现用 IR-BW）：
+   · 云顶越冷（sig 越大）→ 灰阶越亮，对流塔近纯白
+   · 晴空 → 深灰近黑（约 #181818）
+   · 薄云 / 暖云边 → 中灰，形成自然的明暗过渡
+   ================================================================== */
+function satBWRGB(sig, wind){
+  const q = clamp(sig/0.90, 0, 1);
+  const v = 30 + 222*Math.pow(q, 0.82);
+  return [v, v, v];
+}
+function satBWColorT(T){
+  const q = clamp((28 - T)/118, 0, 1);
+  const v = 30 + 222*Math.pow(q, 0.82);
+  return [v, v, v];
+}
+/* ==================================================================
+   BD（Dvorak）增强曲线：TCS "IR palette" 的第三档
+   ==================================================================
+   CIMSS / NOAA NESDIS 11 的离散灰阶阶梯，温度分界：
+     WMG >+9 / OW +9~-30 / DG -30~-41 / MG -42~-53 / LG -54~-63
+     B -64~-69 / W -70~-75 / CMG -76~-80 / CDG <=-81 (℃)
+   灰度值取 NOAA/NESDIS HD 曲线同温度段的输出电平（60/110/160/0/255/140/100）。
+   与连续灰阶 IR-BW 的区别：阶梯会在眼壁与冷云环之间做出「一圈圈」对比，
+   正是 Dvorak 用眼温与周围冷云温差定强时用的那张图。
+   ================================================================== */
+function bdColor(T){
+  if(T >   9) return [150,150,150];   /* WMG 暖中灰 */
+  if(T > -30) return [240,240,240];   /* OW  米白   */
+  if(T > -41) return [ 60, 60, 60];   /* DG  深灰   */
+  if(T > -53) return [110,110,110];   /* MG  中灰   */
+  if(T > -63) return [160,160,160];   /* LG  浅灰   */
+  if(T > -69) return [  0,  0,  0];   /* B   黑     */
+  if(T > -75) return [255,255,255];   /* W   白     */
+  if(T > -80) return [140,140,140];   /* CMG 冷中灰 */
+  return           [100,100,100];     /* CDG 冷深灰 */
+}
+/* TCS 同款 IR palette：只留 IR-BW / NRL / BD 三档（旧版灰白圆盘已移除）*/
+var SAT_IR_PALETTE = "irbw";
+var SAT_PAL_LABEL = {irbw:"IR-BW 红外灰度",
+                     nrl:"NRL 增强红外", bd:"BD（Dvorak 灰阶）"};
+/* 旧存档里可能残留 "old"，一律归一化到 IR-BW */
+function satPalNow(){
+  return (SAT_IR_PALETTE === "irbw" || SAT_IR_PALETTE === "nrl" || SAT_IR_PALETTE === "bd")
+    ? SAT_IR_PALETTE : "irbw";
+}
+var SAT_PAL_TICKS = [-100,-95,-90,-75,-60,-45,-30,-15,0,15,28];
+function satPalRGB(sig, wind, pal, cold, burst, grade){
+  /* VCDG+OW / ECDG+DG：黄金唱片之上再爆白色过冲顶对流，
+     只在 sig 极高的对流塔上出现，黄环整体不被染白 */
+  if(pal === "nrl" && grade >= 2 && sig > 0.948) return [255,255,255];
+  const T = satNRLTemp(sig, wind, cold, burst, grade);
+  if(pal === "nrl") return nrlColor(T);
+  if(pal === "bd")  return bdColor(T);
+  return satBWRGB(sig, wind);
+}
+function satPalBar(v, pal){
+  if(pal === "nrl") return nrlColor(v);
+  if(pal === "bd")  return bdColor(v);
+  return satBWColorT(v);
+}
+function satPalClear(pal){
+  if(pal === "nrl") return nrlColor(28);
+  if(pal === "bd")  return bdColor(28);
+  return [24,24,24];
+}
 /* 巅峰云图：NRL 增强红外卫星图（晴空灰底 + 云顶亮温着色 + 暖边白） */
+/* ==================================================================
+   卫星图专用眼参数：把「针眼不可能看不到」补进云图表现层
+   ==================================================================
+   stormGeom 的 eyeVis 按「眼径 / 眼壁宽度」算可辨识度，本意是
+   「弱系统刚开的小眼被厚眼壁填塞」。但海燕级的强台针眼是
+   又深又陡的井，俯视能一路看穿到井底 —— 159 kt、直径 10 km 的
+   针孔眼在红外图上是清晰小黑点。此前 cloudField 读 g.eyeDepth
+   却没人把 snap.eyeDepth 传进来（g 里根本没有该字段），
+   于是深井渐变、眼壁光滑全都没生效，眼腔被算成 0.7 的密云。
+   这里只在巅峰云图链路补参数，不写回 g0、不改物理：
+   · eyeDepth：强度 ≥100 kt 按 (kt−100)/70 补深邃度，实测有值优先
+   · clear：由「深邃度 + 真实眼质量」判定这枚眼在卫星图上是否成形
+   · 成形眼 → eyeQ≥0.90、eyeVis=1、eyeOff≈0：眼腔不再被 rag 的
+     眼缘抬升与杂云絮填满，眼回到准星正中，成为一个圆润暗洞
+   · 未成形眼（弱台 / 低眼质）三项全部保持 g0 原值：
+     rag / 眼壁断口 / 眼内云絮照旧，依旧是烂眼与杂云多的样子
+   ================================================================== */
+function satEyeGeom(snap, g0){
+  if(!g0 || !(g0.eye > 0)) return {};
+  const kt = g0.vmax || 0;
+  const depth = Math.max(clamp(snap.eyeDepth === undefined ? 0 : snap.eyeDepth, 0, 1),
+                         clamp((kt - 100)/70, 0, 1)*0.55);
+  const q0  = clamp(g0.eyeQ === undefined ? 0 : g0.eyeQ, 0, 1);
+  /* 原始值留一份：关掉 SAT_EYE_DEEP_ON 时可逐像素回到本轮之前 */
+  const orig = {eyeDepth: g0.eyeDepth === undefined ? 0 : g0.eyeDepth,
+                eyeQ: q0, eyeVis: g0.eyeVis || 0,
+                eyeOff: g0.eyeOff || 0, eyeBreakDir: g0.eyeBreakDir};
+  /* 深且眼质不太差 → 成形；弱台 / 烂眼保持 0 */
+  const clear = clamp((depth - 0.12)/0.25 + (q0 - 0.45)/0.40, 0, 1);
+  if(clear < 0.02) return Object.assign({eyeDepth: depth}, {_satEyeOrig: orig});
+  return {
+    _satEyeOrig: orig,
+    eyeDepth: depth,
+    eyeVis:  Math.max(g0.eyeVis || 0, 0.55 + 0.42*depth, clear),
+    eyeQ:    Math.max(q0, 0.90 + 0.10*clear),
+    /* 好眼居中：偏心会把暗洞推离十字准星，看起来像「找不到眼」 */
+    eyeOff:  (g0.eyeOff || 0)*(1 - clear),
+    eyeBreakDir: -99
+  };
+}
+var SAT_RASTER_MAX = 900;      /* 巅峰云图光栅上限，控制台可改回 560 对照 */
+var SAT_EYE_DEEP_ON = true;   /* 关掉即回到本轮之前的 IR palette 观感 */
 function drawPeakSatNRL(c, W, H, F, cx, cy, km1, g, snap, h, ercMode){
   const RMAX = g.rmax || (g.R34*1.62);
-  /* 以 560px 上限渲染后再放大：云场是连续标量，放大不损观感，
-     却能把逐像素计算量压到约 1/4（移动端不卡）*/
-  const sc = Math.min(1, 560/Math.max(W, H));
+  /* 以 SAT_RASTER_MAX 为上限渲染后再放大：云场是连续标量，放大不损观感。
+     560 时 10 km 针眼在光栅里只剩约 4 px 半径，被插值一抹就糊；
+     提到 900（可调）后眼缘锐利，仍比全分辨率省一半像素。*/
+  const sc = Math.min(1, (typeof SAT_RASTER_MAX!=="undefined" ? SAT_RASTER_MAX : 900)/Math.max(W, H));
   const w = Math.max(220, Math.round(W*sc)), hh = Math.max(160, Math.round(H*sc));
   const oc = document.createElement("canvas"); oc.width = w; oc.height = hh;
   const octx = oc.getContext("2d"); if(!octx) return false;
   const id = octx.createImageData(w, hh), d = id.data;
   const sx = W/w, sy = H/hh;
   const wind = g.vmax || 0;
+  const pal = satPalNow();
+  const clr = satPalClear(pal);
+  /* 关掉「深眼」时，把 satCloudSignal 的清晰度相关量全部抹平，
+     等价于本轮之前的旧观感（眼腔仍会被噪声与阈值填白）*/
+  let gDraw = (typeof SAT_EYE_DEEP_ON!=="undefined" && !SAT_EYE_DEEP_ON)
+    ? Object.assign({}, g, g._satEyeOrig || {}) : g;
+  /* 形态与强度自洽（副本，不回写物理）*/
+  gDraw = satShapeGeom(snap, gDraw);
+  /* 小眼紧凑度：传给温度映射，使眼壁云顶更冷（NRL 黄色成片） */
+  const eyeD = (gDraw.eye || 0)*2;
+  const cpt = clamp((gDraw.eyeQ===undefined?1:gDraw.eyeQ)*(gDraw.eyeVis===undefined?1:gDraw.eyeVis),0,1)
+            * clamp((26 - eyeD)/20, 0, 1) * clamp((wind - 90)/70, 0, 1);
+  const cold = (typeof SAT_EYE_DEEP_ON==="undefined" || SAT_EYE_DEEP_ON) ? cpt : 0;
+  /* 命名勿用 B：光栅循环里 B 是蓝色通道数值，会遮蔽本对象，
+     导致 B.k / B.grade 全变 undefined（爆发冷却与白对流分支失效）*/
+  const BURST = convBurstOf(snap, gDraw);
+  ST_PROD_BURST = BURST;
+  if(typeof SAT_EYE_DEEP_ON!=="undefined" && !SAT_EYE_DEEP_ON){
+    /* 关深眼时爆发只影响色标、不改眼形态 */
+  }
+  gDraw.burstK = BURST.k; gDraw.burstGrade = BURST.grade; gDraw.eyeFillK = BURST.eyeFillK;
+  const prod = (typeof ST_PROD_MODE!=="undefined" && ST_PROD_MODE) ? ST_PROD_MODE : "sat";
   const seed = shapeSeed(snap) || 1;
   const Rlim = Math.max(g.R34*2.6, RMAX*1.9);
+  /* 唱片色（各通道口径）：NRL 黄 / 黄白，BD 白阶，IR-BW 亮白 */
+  const PL = (BURST.grade >= 1) ? satPlateRadius(gDraw) : 0;
+  const PLATE_IN = (BURST.grade >= 1)
+      ? ((gDraw.eye > 0) ? Math.max(gDraw.eye*1.20, 4)
+                         : Math.max(gDraw.rmw*0.35, 6)) : 0;
+  /* 图 315 的 CDG 是淡黄奶白（约 [255,248,178]），不是纯黄 [255,255,0]；
+     且盘内有大量红棕破碎斑块，属于镶嵌式云盾而非圆规画出来的纯色盘。 */
+  const plateCol = pal==="nrl"
+      /* grade1 CDG 淡黄（图 315）；grade2 保住黄环让 OW 白塔立在黄金唱片之上；
+         grade3 ECDG 白金唱片走奶白 */
+      ? (BURST.grade>=3 ? [255,255,250] : (BURST.grade>=2 ? [255,246,158] : [255,248,178]))
+      : (pal==="bd" ? bdColor(-82) : [250,250,250]);
+  /* 斑块色按爆发档：CDG 是红棕破碎对流；VCDG+OW 是黄环之上爆出的
+     白色过冲顶；ECDG 大面积白盘里只留少量淡黄残云 */
+  const mottleCol = pal==="nrl"
+      ? (BURST.grade>=3 ? [255,246,175] : (BURST.grade>=2 ? [255,255,252] : [186, 52, 28]))
+      : [186, 52, 28];
+  const ringCol = pal==="nrl" ? [255,0,0]
+                : (pal==="bd" ? bdColor(-75) : [250,250,250]);
   for(let y=0; y<hh; y++){
     const py = (y + 0.5)*sy;
     for(let x=0; x<w; x++){
       const px = (x + 0.5)*sx;
       const dx = (px - cx)/km1, dy = (py - cy)/km1;
       const r = Math.hypot(dx, dy);
-      /* 晴空：IR-BW 深灰（约 #181818）带大尺度轻微起伏 */
+      /* 晴空底色按色标档位：IR-BW 深灰 / NRL 暖段灰 / BD 暖中灰，
+         带大尺度轻微起伏，避免纯色板 */
       const bgv = _vnoise(px*0.0032 + seed, py*0.0032 - seed);
-      let R = 24 + (bgv - 0.25)*22, G = R, B = R;
+      const k = 1 + (bgv - 0.25)*0.16;
+      let R = clr[0]*k, G = clr[1]*k, B = clr[2]*k;
       if(r < Rlim){
         const ang = Math.atan2(dy, dx);
-        const cl = cloudField(r, ang, g);
+        const cl = cloudField(r, ang, gDraw);
         if(cl > 0.015){
-          const sig = satCloudSignal(r, ang, g, cl);
+          const sig = satCloudSignal(r, ang, gDraw, cl);
           if(sig > 0.012){
-            const q = satBWRGB(sig, wind);
-            const a = sstep(0.012, 0.20, sig);     // 薄云边缘半透出晴空灰
+            /* ================================================================
+               黄阶禁区：唱片盘内大面积黄，盘外雨带绝不黄
+               ================================================================
+               「比较大面积黄色」= 核心 CDO 那枚正圆黄金唱片（直径约 200 km），
+               不是整个视场、更不是螺旋雨带都 ≤−80℃。
+               grade≥1 时，红环外缘（PL*1.34）之外把亮温钳在 −79.4℃：
+               · 雨带最冷只能是红阶，保留绿 / 蓝 / 灰白层次
+               · 绕过 satPalRGB 里 grade≥2 的 OW 白塔特判（那也只该在盘内）
+               · 盘内不受影响，仍由下面按半径叠色铺满黄盘
+               ================================================================ */
+            const outsidePlate = (BURST.grade >= 1 && r > PL*1.20);
+            let q;
+            if(prod === "sat" && pal === "nrl" && outsidePlate){
+              /* sig 已由 satCloudSignal 的径向 cap 限制（最冷约 −78℃），
+                 直接取色即可。设 −79.5 地板会让盘外落到 [255,255,0] 纯黄边，
+                 正是「雨带不会是黄色」要避免的。 */
+              const TT = satNRLTemp(sig, wind, cold, BURST.k, BURST.grade);
+              q = (BURST.grade >= 2 && sig > 0.945) ? [255,255,255] : nrlColor(TT);
+            }else{
+              q = (prod === "sat")
+                ? satPalRGB(sig, wind, pal, cold, BURST.k, BURST.grade)
+                : stProdLUT(prod, sig, wind, cold, false);
+              /* 其它增强红外产品：盘外同样不允许最冷色阶（黄 / 白 / 极冷青紫），
+                 雨带停在各自色标的中冷段，与巅峰云图口径一致 */
+              if(prod !== "sat" && outsidePlate && sig > 0.88)
+                q = stProdLUT(prod, 0.88, wind, cold, false);
+            }
+            /* ================================================================
+               最外层灰白卷云羽（图 315 外围那圈毛玻璃状卷云罩）
+               ================================================================
+               NRL 暖段本来就是灰阶，但 a=sstep(0.012,0.20,sig) 会把低 sig
+               半透回暗底，羽就发灰发暗。只在薄云区抬成灰白，厚云保持彩色，
+               暗底晴空完全不受影响。只作用于巅峰云图 NRL 档。
+               ================================================================ */
+            if(prod === "sat" && pal === "nrl" && sig < 0.38){
+              const vv = 92 + 150*clamp(cl*0.85 + sig*0.15, 0, 1);
+              const ff = 0.72*(1 - sstep(0.16, 0.38, sig));
+              q = [q[0]+(vv-q[0])*ff, q[1]+(vv-q[1])*ff, q[2]+(vv-q[2])*ff];
+            }
+            const a = sstep(0.012, 0.20, sig);     // 薄云边缘半透出晴空底色
             R = R + (q[0] - R)*a; G = G + (q[1] - G)*a; B = B + (q[2] - B)*a;
+          }
+        }
+        /* ================================================================
+           海燕实拍唱片：正圆黄盘 + 完整红环，按半径直接叠色
+           ================================================================
+           必须放在 if(cl>0.015) 之外：此前 cl 被肿瘤 / 切变 / 云量分层
+           在半边削到 0，satCloudSignal 直接 return 0，于是 176 kt 只剩
+           「偏心的一小块黄盘」（用户图 4）。现在黄盘与红环绝对居中正圆，
+           不受 cl / sig / tumorK / gapK 影响，只由爆发档决定。
+           盘上留 5%（VCDG/ECDG 20%）透出底下 OW 白色过冲顶对流。
+           ================================================================ */
+        if(prod === "sat" && BURST.grade >= 1){
+          let pm = sstep(PLATE_IN*0.70, PLATE_IN*1.30, r)
+                 * (1 - sstep(PL*0.94, PL*1.10, r));
+          /* 略降覆盖：让底下 OW 过冲顶与云顶纹理透出，盘面不再是死板纯色 */
+          pm *= (BURST.grade >= 2 ? 0.84 : 0.86);
+          if(pm > 0.02){
+            let pc0 = plateCol[0], pc1 = plateCol[1], pc2 = plateCol[2];
+            if(pal === "nrl"){
+              /* 与云场同源的 fbm 斑块 + 对数螺旋相位 → 红棕破碎镶嵌，
+                 占盘面约两三成，其余仍是淡黄 CDG 主体 */
+              const R34d = Math.max(gDraw.R34 || 260, 120);
+              /* _fbm5n 在盘内实测 lo=0 / mean=0.233 / hi=0.415，
+                 阈值必须落在 0.22~0.34 才有约三成的破碎斑块；
+                 旧 0.46~0.68 高于整个取值范围，mottle 恒为 0。 */
+              const mot = _fbm5n(dx/(R34d*0.085) + seed*0.013, dy/(R34d*0.085) - seed*0.021);
+              const th2 = ang*(gDraw.sn||1) - Math.log(Math.max(r/8, 0.30))*3.1;
+              const m = sstep(0.225, 0.335, mot + 0.055*Math.sin(2.0*th2))
+                        * (BURST.grade >= 3 ? 0.38 : (BURST.grade >= 2 ? 0.88 : 1));
+              pc0 += (mottleCol[0]-pc0)*m; pc1 += (mottleCol[1]-pc1)*m; pc2 += (mottleCol[2]-pc2)*m;
+              /* 白色过冲顶塔要实打实爆出来，不能被底下黄环稀释成奶白 */
+              if(BURST.grade >= 2 && m > 0.55) pm = 0.96;
+            }
+            R += (pc0-R)*pm; G += (pc1-G)*pm; B += (pc2-B)*pm;
+          }
+          /* ================================================================
+             中心小红色定位环：图 315 眼周那圈正圆鲜红细环
+             ================================================================
+             环内是淡黄芯（plateCol 覆盖），环心深色针眼由 core 压暗保留，
+             最外 PL*0.96~1.34 的宽红环照旧 —— 两圈红互相呼应。
+             ================================================================ */
+          if(pal === "nrl"){
+            const eR = Math.max(PL*0.19, 12);
+            const em = sstep(eR*0.84, eR*0.95, r)*(1 - sstep(eR*1.05, eR*1.18, r));
+            if(em > 0.02){
+              const ew = em*0.95;
+              R += (255-R)*ew; G += (0-G)*ew; B += (0-B)*ew;
+            }
+          }
+          const ro = PL*1.06, ri = PL*1.22;
+          let mask = sstep(ro, ro + PL*0.06, r)*(1 - sstep(ri - PL*0.10, ri, r));
+          /* 实拍红环不是圆规画的塑料环：南侧更宽更亮、局部有缺口，
+             用双频角度调制做出宽窄与明暗起伏 */
+          mask *= clamp(0.72 + 0.26*Math.sin(ang*7 + seed*3.1) + 0.12*Math.sin(ang*17 - seed), 0, 1);
+          if(mask > 0.02){
+            R += (ringCol[0]-R)*mask; G += (ringCol[1]-G)*mask; B += (ringCol[2]-B)*mask;
           }
         }
       }
@@ -27707,6 +28677,174 @@ function drawPeakSatNRL(c, W, H, F, cx, cy, km1, g, snap, h, ercMode){
   c.drawImage(oc, 0, 0, W, H);
   c.restore();
   return true;
+}
+/* ==================================================================
+   统一卫星产品绘制：回顾面板「上面的」云图视图全部走这里
+   ==================================================================
+   重做前：sat / vis / ir / irbd / irbdl / irott / irrammb 各自建模，
+   IR 系列甚至用 tbbAt()+rasterFill() 的半透明低分辨率旧管线，
+   同一枚台风在不同视图里眼径、CDO、雨带完全对不上。
+   重做后：共用 cloudField + satCloudSignal + satEyeGeom + 900px 光栅，
+   「深邃 CDO / 圆润针眼 / 烂眼杂云 / 小眼冷眼壁」全通道一致，
+   差异只剩业务色标（LUT）与 HUD 标注。
+   ================================================================== */
+var ST_PROD_MODE = "";      /* 光栅器当前产品档，绘制完立即清空 */
+function stProduct(h, mode, snapOvr, ercMode){
+  const cv = document.getElementById("stRadar"); if(!cv) return;
+  const c = cv.getContext("2d"); if(!c) return;
+  const W = cv.width, H = cv.height;
+  c.clearRect(0,0,W,H); c.fillStyle="#050a12"; c.fillRect(0,0,W,H);
+  const snap = snapOvr || h.peakSnap;
+  if(!snap){ c.fillStyle="#6f8ba3"; c.font="14px sans-serif";
+    c.fillText("该气旋未记录到巅峰快照", 20, H/2); return; }
+  const g0 = stormGeom(snap, W, H);
+  const RMAX = g0.R34*1.62;
+  g0.rmax = RMAX;
+  const F = peakFrame(snap, W, H, stSpanKm(snap, g0, 1.25, 1.30));
+  const cx = F.pxOf(snap.lon), cy = F.pyOf(snap.lat);
+  const km1 = F.kmPx(1);
+  const g = Object.assign({}, g0, satEyeGeom(snap, g0),
+                          {scale: km1, cx: cx, cy: cy, eye: g0.eye || 0});
+  /* ---- 底图：海陆 ---- */
+  drawGeoLand(c, F, (mode==="irbd"||mode==="irbdl") ? 0.42 : 0.55);
+  /* ---- 统一云场光栅（900px，通道专属 LUT）---- */
+  ST_PROD_MODE = mode;
+  try{ drawPeakSatNRL(c, W, H, F, cx, cy, km1, g, snap, h, ercMode); }
+  finally{ ST_PROD_MODE = ""; }
+  /* ---- IR-BD = 纯黑白红外产品（不叠地标）；IR-BDL = 带地标 FLOATER ----
+     统一管线之前两档都画同一套网格 / 岸线 / 比例尺，画面逐像素一样，
+     只剩 HUD 三字之差 —— 这正是「前两幅图有什么区别吗」的答案。
+     现在 BD 只留色标与信息头，BDL 才叠全套定位地标。 */
+  const geo = (mode !== "irbd");
+  if(geo){
+    drawGeoCoastline(c, F, "rgba(0,0,0,.55)", 2.6);
+    drawGeoCoastline(c, F, (mode==="irbdl")
+        ? "rgba(150,240,190,.92)" : "rgba(120,225,180,.92)", 1.15);
+    drawGeoGrid(c, F);
+    drawGeoScale(c, F, snap);
+    drawGeoCenter(c, F, snap);
+  }
+  /* ---- 色标 ---- */
+  const ticks = ST_PROD_TICKS[mode] || ST_PROD_TICKS.sat;
+  drawGeoBar(c, F, ticks,
+    v=>stProdLUT(mode, v, g.vmax, 0, true),
+    mode==="vis" ? "反照率" : "云顶亮温 ℃");
+  /* ---- 信息头 ---- */
+  const sb = (typeof SAT_OF_BASIN!=="undefined" && SAT_OF_BASIN[snap.basin]) || ["SAT","BAND13"];
+  const nm = shownNameU(h);
+  const no = (h.no!=null&&h.no!==undefined) ? String(h.no)
+           : ((h.nature==="XT" && h.xtRetiredCode) ? h.xtRetiredCode : "—");
+  const band = mode==="vis" ? "BAND03 (0.64 μm)" : "BAND13 (10.4 μm)";
+  drawGeoHeader(c, F,
+    [sb[0]+"  "+band, snapTimeStr(snap),
+     ercMode ? "眼壁置换期　同心双眼墙" : (ST_PROD_NAME[mode]||"卫星云图")+
+       (mode==="vis" ? "　卫星云图" : "　云顶亮温")],
+    nm+" ("+no+")",
+    Math.round(g0.vmax)+" kt　"+Math.round(snap.p||0)+" hPa　"+
+    Math.abs(snap.lat).toFixed(1)+"°"+(snap.lat>=0?"N":"S")+" "+
+    Math.abs(normLon(snap.lon)).toFixed(1)+"°"+(normLon(snap.lon)>=0?"E":"W"),
+    sizeLabelOf(snap));
+  let note = ST_PROD_NOTE[mode] || "";
+  const BB = ST_PROD_BURST;
+  if(BB && ["sat","ir","irbd","irbdl","irott","irrammb"].indexOf(mode)>=0)
+    note += "　·　"+BB.label+(BB.grade>=3 ? "　对流层顶高、风眼未必清空" : "");
+  if(mode==="sat"){
+    const pal=satPalNow();
+    note = (SAT_PAL_LABEL[pal]||"IR-BW")+" · "+note;
+  }
+  if(typeof SAT_EYE_DEEP_ON!=="undefined" && SAT_EYE_DEEP_ON && g.eye > 0)
+    note += "　·　"+(g.eye*2 < 20 ? "针孔眼 " : "")+"深邃 CDO / "
+          + (g.eyeQ*g.eyeVis > 0.45 ? "圆润眼壁" : "杂云填塞眼");
+  if(g.asym > 0.01) note += "　·　"+shearTypeName(g.shearDir)+" 下切侧外扩 +"+(g.asym*100).toFixed(0)+"%";
+  ST_PROD_BURST = null;   /* 绘制完清空，别的视图不串档 */
+  stProFooter(c,W,H,note,[[(ST_PROD_NAME[mode]||"卫星云图"),"#e8f4ff"],
+    [mode==="vis"?"亮 = 厚云":"冷云顶 = 深对流","#b6f08a"]]);
+}
+function drawPeakSatIrBw(h, snapOvr, ercMode){
+  const cv = document.getElementById("stRadar"); if(!cv) return;
+  const c = cv.getContext("2d"); if(!c) return;
+  const W = cv.width, H = cv.height;
+  c.clearRect(0,0,W,H); c.fillStyle="#050a12"; c.fillRect(0,0,W,H);
+  const snap = snapOvr || h.peakSnap;
+  if(!snap){ c.fillStyle="#6f8ba3"; c.font="14px sans-serif";
+    c.fillText("该气旋未记录到巅峰快照", 20, H/2); return; }
+  const g0 = stormGeom(snap, W, H);
+  const RMAX = g0.R34*1.62;
+  g0.rmax = RMAX;   /* 供 cloudField 做外围淡出 */
+  /* ================================================================
+     视场：<b>聚焦云系主体</b>，而不是把整个 34 kt 风圈都塞进来
+     ================================================================
+     此前 span = R34×1.62×1.06 ≈ <b>R34 的 1.7 倍</b>，
+     强台风的 R34 可达 600 km 以上，于是视场上千公里：
+     · 云系主体（约 200 km）只占画面<b>两成</b>，周围全是空海面
+     · <b>针孔眼</b>（170 kt 时直径约 15 km）只有 <b>10 px</b>，
+       几乎看不见 —— 而海燕的经典影像里，眼是画面上清晰的黑点
+     现收紧到 <b>R34×1.05</b>（约 460～650 km），
+     云系主体占到画面<b>五成以上</b>，眼放大到 <b>17 px</b>，
+     更接近业务上的卫星云图特写（Floater）取景。
+     ================================================================ */
+  /* 以环流 R34 取景，与眼径解耦；略放大以容纳 1000 km 比例尺 */
+    const F = peakFrame(snap, W, H, stSpanKm(snap, g0, 1.25, 1.30));
+  const cx = F.pxOf(snap.lon), cy = F.pyOf(snap.lat);
+  const km1 = F.kmPx(1);
+  /* ================================================================
+     风眼的<b>最小可见半径</b>
+     ================================================================
+     此前这里给眼设了 <b>5 px 最小可见半径</b>（<code>Math.max(eye, 5/km1)</code>），
+     结果<b>把小眼强行放大</b>：极针眼（6 km）被画成普通台风眼，
+     与<b>风场视图</b>（直接使用真值 eye）明显不一致 ——
+     风场是对的，云图却画大了。
+     现<b>去掉该下限</b>，各视图一律使用快照真值 eye：
+     · 极针/针眼本来就只有 2～6 px，配合眼壁填塞（eyeVis→0）
+       表现为<b>模糊、甚至看不见</b> —— 这才是真实卫星图的观感
+     · 想看清小眼时，用视图条的<b>放大</b>（最高 3.6×）即可
+     ================================================================ */
+  const g = Object.assign({}, g0, satEyeGeom(snap, g0),
+                          {scale: km1, cx: cx, cy: cy, eye: g0.eye || 0});
+  /* ---- 預設走下方舊版灰白圓盤；REAL_SAT_ON=true 才切真彩衛星合成 ---- */
+  if(typeof REAL_SAT_ON !== "undefined" && REAL_SAT_ON){
+    drawRealSatComposite(c,W,H,F,cx,cy,km1,g0,RMAX,snap,h,ercMode);
+    return;
+  }
+  /* ---- NRL 增强红外卫星图：晴空灰底 + 云顶亮温着色 + 暖边白 ---- */
+  drawPeakSatNRL(c, W, H, F, cx, cy, km1, g, snap, h, ercMode);
+  /* ---- 风圈环 + 定位十字 ---- */
+  drawGeoCenter(c, F, snap);
+  drawGeoGrid(c, F);
+  drawGeoScale(c, F, snap);
+  /* ---- 色标 ---- */
+  const _pal = (typeof SAT_IR_PALETTE!=="undefined" && SAT_IR_PALETTE!=="old")
+             ? SAT_IR_PALETTE : "irbw";
+  const _lab = (SAT_PAL_LABEL[_pal]||"IR-BW") + "　卫星云图";
+  drawGeoBar(c, F, SAT_PAL_TICKS, v=>satPalBar(v,_pal), "云顶亮温 ℃");
+  /* ---- 信息头 ---- */
+  const sb = SAT_OF_BASIN[snap.basin] || SAT_OF_BASIN.world;
+  const nm = shownNameU(h);
+  /* 温带气旋：回显<b>变性前的台风号</b>（WP2627），不含新号 */
+  const no = (h.no!=null&&h.no!==undefined) ? String(h.no)
+           : ((h.nature==="XT" && h.xtRetiredCode) ? h.xtRetiredCode : "—");
+  drawGeoHeader(c, F,
+    [sb[0]+"  "+sb[1], snapTimeStr(snap),
+     ercMode ? "眼壁置换期　<b>双眼墙</b>（内眼 + 外眼壁环 + 护城河）"
+             : _lab],
+    nm+" ("+no+")",
+    Math.round(g0.vmax)+" kt　"+Math.round(snap.p||0)+" hPa　"+
+    Math.abs(snap.lat).toFixed(1)+"°"+(snap.lat>=0?"N":"S")+" "+
+    Math.abs(normLon(snap.lon)).toFixed(1)+"°"+(normLon(snap.lon)>=0?"E":"W"),
+    sizeLabelOf(snap));
+  {
+    let note = ercMode
+      ? "眼壁置换期：内眼 + 内眼壁 + 护城河 + 外眼壁环（同心双眼墙）"
+      : (_pal==="nrl" ? "NRL 增强红外：−32℃ 起青蓝→深蓝→绿→红/橙→黄的分段增强"
+         : _pal==="bd" ? "BD（Dvorak）：离散灰阶阶梯，眼温与冷云环温差用于定强"
+         : "IR-BW 红外灰度：冷云顶越白 · 晴空暗灰 · 眼区暗洞");
+    if(g.asym > 0.01) note += "　·　"+shearTypeName(g.shearDir)+" 下切侧外扩 +"+(g.asym*100).toFixed(0)+"%";
+    if(typeof SAT_EYE_DEEP_ON!=="undefined" && SAT_EYE_DEEP_ON && g.eye > 0)
+      note += "　·　"+(g.eye*2 < 20 ? "针孔眼 "
+        : "")+"深邃 CDO / "+(g.eyeQ*g.eyeVis > 0.45 ? "圆润眼壁" : "杂云填塞眼");
+    stProFooter(c,W,H,note,[[(SAT_PAL_LABEL[_pal]||"IR-BW"),"#e8f4ff"],
+      [(_pal==="nrl"?"冷云顶 = 黄/橙":_pal==="bd"?"灰阶阶梯":"冷云顶 = 亮白"),"#b6f08a"]]);
+  }
 }
 function drawPeakSat(h, snapOvr, ercMode){
   const cv = document.getElementById("stRadar"); if(!cv) return;
@@ -27753,14 +28891,52 @@ function drawPeakSat(h, snapOvr, ercMode){
     drawRealSatComposite(c,W,H,F,cx,cy,km1,g0,RMAX,snap,h,ercMode);
     return;
   }
-  /* ---- NRL 增强红外卫星图：晴空灰底 + 云顶亮温着色 + 暖边白 ---- */
-  drawPeakSatNRL(c, W, H, F, cx, cy, km1, g, snap, h, ercMode);
+  /* ---- 海陆底图（云体外透出真实海面/陆地）---- */
+  drawGeoLand(c, F, 0.5);
+  const lx = -0.62, ly = -0.78;
+  /* GPU 着色器优先；不支持则回退 Canvas 光栅 */
+  const drew = glCloudLayer(c, W, H, g, RMAX, shapeSeed(snap), 0, 1)
+            || rasterTimed(c, W, H, (x,y)=>{
+    const dx=(x-cx)/km1, dy=(y-cy)/km1;
+    const r=Math.hypot(dx,dy);
+    if(r > RMAX*2.2) return null;                // 外缘可随方位外扩（不再是圆）
+    const ang = Math.atan2(dy,dx);
+    const cl = cloudField(r, ang, g);
+    const e = 1.6;
+    const cl2 = cloudField(Math.hypot(dx+e, dy+e), Math.atan2(dy+e, dx+e), g);
+    const shade = clamp((cl - cl2)*3.4, -0.55, 0.55) * (lx*0.7 + ly*0.7 + 1);
+    const clS = clamp(cl + shade*0.20, 0, 1);
+    if(clS < 0.02) return null;                  // 无云 → 透出底图（海面 / 陆地）
+    /* 自然色：云是<b>白色</b>的。薄云灰白、厚云纯白，
+       再叠加光照浮雕的明暗，得到有立体感的白色云系 */
+    /* 拉开明暗：旧版 132+123·cl^0.78 把厚云全压在灰白区，
+       现改成更黑的底 + 更白的厚云，得到清晰的层次。 */
+    const lum = clamp((94 + 161*Math.pow(clS, 1.06)) * (1 + shade*0.32 - (1-clS)*0.10), 0, 255);
+    return [lum|0, (lum*0.995)|0, (lum*0.99)|0, Math.round(255*Math.pow(clS, 0.55))];
+  });
+  if(!drew){
+    const step=3;
+    for(let y=0;y<H;y+=step) for(let x=0;x<W;x+=step){
+      const dx=(x-cx)/km1, dy=(y-cy)/km1; const r=Math.hypot(dx,dy);
+      if(r>RMAX*2.2) continue;
+      const clS = cloudField(r, Math.atan2(dy,dx), g);
+      const rgba = satNaturalRGB(clS);
+      if(rgba){
+        c.fillStyle = "rgba("+(rgba[0]|0)+","+(rgba[1]|0)+","+(rgba[2]|0)+","+(rgba[3]/255).toFixed(3)+")";
+        c.fillRect(x,y,step,step);
+      }
+    }
+  }
+  /* ---- 海岸线（叠在云上，陆地可见）---- */
+  drawGeoCoastline(c, F, "rgba(0,0,0,.55)", 2.6);
+  drawGeoCoastline(c, F, "rgba(170,250,205,.92)", 1.2);
   /* ---- 风圈环 + 定位十字 ---- */
   drawGeoCenter(c, F, snap);
   drawGeoGrid(c, F);
   drawGeoScale(c, F, snap);
   /* ---- 色标 ---- */
-  drawGeoBar(c, F, [-90,-75,-60,-45,-30,-15,0,15,28], v=>satBWColorT(v), "云顶亮温 ℃");
+  drawGeoBar(c, F, [0,0.25,0.5,0.75,1], v=>{ const q=satNaturalRGB(Math.max(v,0.03))||[20,20,20,255];
+    return [q[0]|0,q[1]|0,q[2]|0]; }, "云量");
   /* ---- 信息头 ---- */
   const sb = SAT_OF_BASIN[snap.basin] || SAT_OF_BASIN.world;
   const nm = shownNameU(h);
@@ -27770,7 +28946,7 @@ function drawPeakSat(h, snapOvr, ercMode){
   drawGeoHeader(c, F,
     [sb[0]+"  "+sb[1], snapTimeStr(snap),
      ercMode ? "眼壁置换期　<b>双眼墙</b>（内眼 + 外眼壁环 + 护城河）"
-             : "IR-BW 红外灰度　卫星云图"],
+             : "合成云图（眼壁 / 螺旋雨带 / 卷云羽）"],
     nm+" ("+no+")",
     Math.round(g0.vmax)+" kt　"+Math.round(snap.p||0)+" hPa　"+
     Math.abs(snap.lat).toFixed(1)+"°"+(snap.lat>=0?"N":"S")+" "+
@@ -27779,9 +28955,9 @@ function drawPeakSat(h, snapOvr, ercMode){
   {
     let note = ercMode
       ? "眼壁置换期：内眼 + 内眼壁 + 护城河 + 外眼壁环（同心双眼墙）"
-      : "IR-BW 红外灰度：冷云顶越白 · 晴空暗灰 · 眼区暗洞";
+      : "合成云图：眼区／眼壁／CDO／螺旋雨带／卷云羽 + 分形噪声";
     if(g.asym > 0.01) note += "　·　"+shearTypeName(g.shearDir)+" 下切侧外扩 +"+(g.asym*100).toFixed(0)+"%";
-    stProFooter(c,W,H,note,[["云顶亮温 IR-BW","#e8f4ff"],["冷云顶 = 亮白","#b6f08a"]]);
+    stProFooter(c,W,H,note,[["自然色合成","#e8f4ff"],["彩色增强 → IR","#ffb84d"]]);
   }
 }
 /* ==================================================================
@@ -29588,7 +30764,7 @@ const ST_VIEW_TITLE = {
   track: "完整移动路径（墨卡托 · 按 SSHWS 等级着色 · 每 6h 定位）",
   offtrack: "官评路径图（每 6h 报点换成业务定强读数 · 颜色 = 官评等级，非实测）",
   fcst:  "路径概率预报图（最长 72h · 8K 卫星底图 · 连续误差锥 · 集合成员）",
-  sat:   "巅峰云图（IR-BW 红外灰度卫星云图 · 云顶亮温 · 对流团 / 螺旋雨带）",
+  sat:   "巅峰云图（IR palette：IR-BW / NRL / BD，可在上方直接切换）",
   vis:   "巅峰可见光云图 VIS（云顶反照率 · 依赖日照）",
   wind:  "巅峰时刻风场（模拟雷达 / 风矢量）",
   pres:  "巅峰时刻气压场（等压线 hPa）",
@@ -29597,7 +30773,8 @@ const ST_VIEW_TITLE = {
   irbdl: "巅峰时刻 IR-BDL（黑白红外 + 经纬网格 / 海岸线）",
   irott: "巅峰时刻 IR-OTT 过冲顶增强红外云图（Dvorak 色阶 · 云顶亮温 ℃）",
   irrammb:"巅峰时刻 IR-RAMMB 增强红外云图（CIRA Fire & Ice 色标 · 云顶亮温 ℃）",
-  erc:   "眼壁置换期 · <b>同心双眼墙</b>（内眼 + 外眼壁环 + 护城河）"
+  erc:   "眼壁置换期 · <b>同心双眼墙</b>（内眼 + 外眼壁环 + 护城河）",
+  dias:  "DIAS MESOSCALE 诊断（BAND14 增强 · Wind / Pres / ACE · WMG Count）　版式参考大皮鸭归档"
 };
 let _stDrawing = false;
 let _stLast = null;
@@ -29606,7 +30783,7 @@ function drawStView(h){
   /* 防重入：上一次绘制还没结束就不再叠加（连点切换会排队，越点越卡） */
   if(_stDrawing) return;
   _stDrawing = true;
-  try{ _drawStView(h); }finally{ _stDrawing = false; }
+  try{ _drawStView(_stLast); }finally{ _stDrawing = false; }
 }
 function _drawStView(h){
   const ttl = document.getElementById("stViewTitle");
@@ -29631,6 +30808,28 @@ function _drawStView(h){
     if(v === "__persp") b.classList.toggle("on", !!stPersp);
     else b.classList.toggle("on", v === stView && !stPersp);
   });
+  /* 回顾面板内直接切 IR palette：点任何一档都会跳到「巅峰云图」并即时重绘 */
+  const irBar = document.getElementById("stIrChips");
+  if(irBar && !irBar._bound){
+    irBar._bound = true;
+    irBar.addEventListener("click", e=>{
+      const b = e.target.closest("[data-pal]"); if(!b) return;
+      SAT_IR_PALETTE = b.dataset.pal;
+      irBar.querySelectorAll(".chip").forEach(x=>x.classList.toggle("on", x===b));
+      const sel = document.getElementById("irPalette");
+      if(sel) sel.value = SAT_IR_PALETTE;
+      const stt = document.getElementById("irPalState");
+      if(stt) stt.textContent = "巅峰云图："+(SAT_PAL_LABEL[SAT_IR_PALETTE]||"");
+      stView = "sat";
+      try{ drawStView(); }catch(err){}
+      try{ toast("巅峰云图 IR palette → <b>"+(SAT_PAL_LABEL[SAT_IR_PALETTE]||"")+"</b>",1400); }catch(err){}
+    });
+  }
+  if(irBar) irBar.querySelectorAll(".chip").forEach(x=>
+    x.classList.toggle("on", x.dataset.pal===satPalNow()));
+  /* 路径视频 / 路径图等非云图视图：切换条置灰但仍可点（点了自动跳回巅峰云图）*/
+  const irWrap = document.getElementById("stIrBar");
+  if(irWrap) irWrap.style.opacity = (stView==="movie"||stView==="track"||stView==="offtrack") ? ".55" : "1";
   /* ===== 路径动画：独立画布 + RAF，切走时停表并让回原画布 ===== */
   if(stView === "movie"){
     if(typeof stPersp !== "undefined" && stPersp) stPersp = false;
@@ -29653,18 +30852,214 @@ function _drawStView(h){
     const eb = bar.querySelector('[data-v="erc"]');
     if(eb) eb.style.display = (h && h.ercSnap) ? "" : "none";
   }
-  if(stView === "erc"){ drawPeakSat(h, h.ercSnap, true); return; }
+  if(stView === "erc"){ stProduct(h, "sat", h.ercSnap, true); return; }
+  if(stView === "dias"){ drawStDias(h); return; }
   if(stView === "pres") drawPeakPres(h);
   else if(stView === "fcst") drawPeakFcst(h);
   else if(stView === "track") drawPeakTrack(h, false);
   else if(stView === "offtrack") drawPeakTrack(h, true);
-  else if(stView === "vis") drawPeakVIS(h);
-  else if(stView === "sat") drawPeakSat(h);
-  else if(stView === "ir" || stView === "irbd" || stView === "irbdl"
-       || stView === "irott" || stView === "irrammb") drawPeakIR(h, stView);
+  else if(stView === "vis" || stView === "ir" || stView === "irbd"
+       || stView === "irbdl" || stView === "irott" || stView === "irrammb")
+    stProduct(h, stView);
+  else if(stView === "sat") stProduct(h, "sat");
   else drawPeakRadar(h);
 }
 
+/* ==================================================================
+   DIAS MESOSCALE 诊断（版式参考 archive.dapiya.cn 的 BAND14+DIAS 四联图）
+   ==================================================================
+   大皮鸭归档里逐台风有 DIAS/ 目录，存 14L_DIAS_YYYYMMDDHHmmss.png 序列，
+   单帧约 1788×1690，由四块组成：
+     · 左上 GOES-16 BAND14 主图（带 SAR / ADT / TWC / Planes 定位标记与风圈）
+     · 右上 同温度场的增强色标（暖端蓝青、冷端橙红，−90～40℃）
+     · 左下 Wind / Pres / ACE Diagnosis 双面板（实测 / 预报 实线虚线对照）
+     · 右下 WMG Count 二值环罩计数（白环 + 灰底 + 中心眼）
+   这里用模拟器自身的 trackPath / trackT / peakSnap / tbbAt 复刻这套版式，
+   不载入外部实测值，也不假装有 SAR / ADT 实测定位点。
+   ================================================================== */
+function diasColor(T){
+  /* BAND14 增强：暖海面蓝青 → 绿 → 黄 → 橙 → 极冷深红 */
+  const S = [[40,[ 35,105,215]],[20,[ 45,140,225]],[10,[ 70,185,220]],
+             [ 0,[ 95,205,195]],[-10,[130,220,165]],[-20,[165,230,125]],
+             [-30,[215,232, 90]],[-40,[245,222, 65]],[-50,[255,185, 55]],
+             [-60,[252,135, 45]],[-70,[228, 75, 38]],[-80,[175, 28, 28]],
+             [-90,[110,  5, 12]]];
+  if(T >= S[0][0]) return S[0][1];
+  for(let i=1;i<S.length;i++){
+    if(T >= S[i][0]){
+      const t=(T-S[i-1][0])/(S[i][0]-S[i-1][0]);
+      return [0,1,2].map(k=>S[i-1][1][k]+(S[i][1][k]-S[i-1][1][k])*t);
+    }
+  }
+  return S[S.length-1][1];
+}
+function drawStDias(h){
+  const cv = document.getElementById("stRadar"); if(!cv) return;
+  const c = cv.getContext("2d"); if(!c) return;
+  const W = cv.width, H = cv.height;
+  c.clearRect(0,0,W,H); c.fillStyle="#050a12"; c.fillRect(0,0,W,H);
+  const sn = (h && h.peakSnap) ? h.peakSnap : null;
+  if(!sn){ c.fillStyle="#6f8ba3"; c.font="14px sans-serif";
+    c.fillText("该气旋未记录到巅峰快照", 20, H/2); return; }
+  const halfW = W/2, halfH = H/2, PAD = 12;
+  const g0 = stormGeom(sn, halfW, halfH);
+  g0.rmax = g0.R34*1.62;
+  const g = satShapeGeom(sn, Object.assign({}, g0, satEyeGeom(sn, g0), {eye:g0.eye||0}));
+  const B = convBurstOf(sn, g);
+  g.burstK = B.k; g.burstGrade = B.grade; g.eyeFillK = B.eyeFillK;
+  const wind = g.vmax, cold = 0;
+  const F = peakFrame(sn, halfW, halfH, stSpanKm(sn, g, 1.25, 1.30));
+  const cx = F.pxOf(sn.lon), cy = F.pyOf(sn.lat), km1 = F.kmPx(1);
+  /* 统一温度场：与 NRL 档同源，只换业务色标 */
+  const tempAt = (r,ang)=>{
+    const cl = cloudField(r, ang, g);
+    if(!(cl > 0.015)) return 30;
+    const sig = satCloudSignal(r, ang, g, cl);
+    if(sig <= 0.012) return 30;
+    return satNRLTemp(sig, wind, cold, B.k, B.grade);
+  };
+  /* ---- 左上 / 右上：BAND14 主图与增强色标 ---- */
+  function cloudPanel(ox, oy, geo){
+    const w = halfW-PAD*2, hh = halfH-PAD*2;
+    const sc = 0.62;
+    const rw = Math.max(120,Math.round(w*sc)), rh = Math.max(100,Math.round(hh*sc));
+    const oc = document.createElement("canvas"); oc.width=rw; oc.height=rh;
+    const octx = oc.getContext("2d"); const id = octx.createImageData(rw,rh), d=id.data;
+    const sx=w/rw, sy=hh/rh;
+    for(let y=0;y<rh;y++){
+      const py=(y+0.5)*sy;
+      for(let x=0;x<rw;x++){
+        const px=(x+0.5)*sx;
+        const r=Math.hypot((px-cx)/km1,(py-cy)/km1);
+        const ang=Math.atan2(py-cy,px-cx);
+        let T = r < Math.max(g.R34*2.4,g.rmax*1.8) ? tempAt(r,ang) : 30;
+        const q=diasColor(T);
+        const i=(y*rw+x)*4;
+        d[i]=q[0];d[i+1]=q[1];d[i+2]=q[2];d[i+3]=255;
+      }
+    }
+    octx.putImageData(id,0,0);
+    c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";
+    c.drawImage(oc,ox+PAD,oy+PAD,w,hh);c.restore();
+    if(geo){
+      /* 中心十字 + 七级风圈（不伪造 SAR / ADT / 飞机实测定位）*/
+      c.strokeStyle="rgba(255,255,255,.75)";c.lineWidth=1;
+      c.beginPath();c.arc(ox+PAD+cx,oy+PAD+cy,g.R34*km1,0,6.283);c.stroke();
+      c.beginPath();c.moveTo(ox+PAD+cx-9,oy+PAD+cy);c.lineTo(ox+PAD+cx+9,oy+PAD+cy);
+      c.moveTo(ox+PAD+cx,oy+PAD+cy-9);c.lineTo(ox+PAD+cx,oy+PAD+cy+9);c.stroke();
+      c.font="11px ui-monospace,Menlo,monospace";c.fillStyle="rgba(255,255,255,.9)";
+      c.fillText("BAND14 + DIAS MESOSCALE（模拟）",ox+PAD+8,oy+PAD+16);
+      c.fillText(snapTimeStr(sn)+"  "+shownNameU(h)+"  "+Math.round(wind)+" kt",
+                 ox+PAD+8,oy+PAD+30);
+    }
+    /* 色标条 */
+    const bx=ox+PAD+w-34, by=oy+PAD+18, bh=hh-46;
+    for(let i=0;i<bh;i++){
+      const T=40-(i/bh)*130, q=diasColor(T);
+      c.fillStyle="rgb("+q.map(v=>Math.round(v)).join(",")+")";
+      c.fillRect(bx,by+i,12,1);
+    }
+    c.font="10px ui-monospace,Menlo,monospace";c.fillStyle="#dfeaf5";c.textAlign="right";
+    for(const T of [40,20,0,-20,-40,-60,-80,-90]){
+      const yy=by+(40-T)/130*bh;
+      c.fillText(T+"℃",bx-3,yy+3);
+    }
+    c.textAlign="left";
+  }
+  cloudPanel(0,0,true); cloudPanel(halfW,0,false);
+  /* ---- 左下：Wind / Pres / ACE Diagnosis ---- */
+  const lx=PAD, ly=halfH+PAD, lw=halfW-PAD*2, lh=halfH-PAD*2;
+  c.fillStyle="#f4f6f8";c.fillRect(lx,ly,lw,lh);
+  const tp=(h.trackPath||[]), tt=(h.trackT||[]);
+  const ser=[];
+  for(let i=0;i<tp.length;i++) ser.push({
+    t:+(tt[i]||0), v:(+tp[i][2]||0)*MS2KT });
+  if(!ser.length) ser.push({t:0,v:wind});
+  const tMax=Math.max(1,ser[ser.length-1].t), tMin=ser[0].t;
+  const vMax=Math.max(60,...ser.map(x=>x.v))*1.08;
+  const X=t=>lx+34+(t-tMin)/Math.max(1,tMax-tMin)*(lw-52);
+  const pv=ser.map(x=>({t:x.t,v:x.v}));
+  /* 预报曲线：向前 6 报点取值并略打折（相位前移 + 偏低），
+     不是外部实测，仅作与实测曲线的对照示意 */
+  const fore=pv.map((x,i)=>{
+    const j=Math.min(pv.length-1,i+6);
+    return {t:x.t,v:pv[j].v*0.92};
+  });
+  const pMin=905, pMax=1015;
+  /* 非线性风压关系：极强段气压掉得更快，曲线形状才与 Wind 不重合 */
+  const pres=v=>clamp(1010-0.52*v-0.0015*v*v,pMin,pMax);
+  /* 气压轴反向：气压越低（越强）越靠上，与 Wind 曲线同向 */
+  const TOP=ly+46, BOT=ly+lh*0.46-8, PH=BOT-TOP;
+  const YP=p=>TOP+(p-pMin)/(pMax-pMin)*PH;
+  const YV=v=>TOP+(1-v/vMax)*PH;
+  c.strokeStyle="#c8ced4";c.lineWidth=1;
+  for(let i=0;i<=4;i++){
+    const yy=TOP+i*PH/4;
+    c.beginPath();c.moveTo(lx+34,yy);c.lineTo(lx+lw-18,yy);c.stroke();
+  }
+  function curve(arr,fy,col,dash,wd){
+    c.strokeStyle=col;c.lineWidth=wd||1.8;c.setLineDash(dash||[]);
+    c.beginPath();arr.forEach((p,i)=>{const xx=X(p.t),yy=fy(p.v);
+      i?c.lineTo(xx,yy):c.moveTo(xx,yy);});c.stroke();c.setLineDash([]);
+  }
+  curve(pv,YV,"#1a5fc4",[],2);
+  curve(fore,YV,"#1a5fc4",[5,4],1.6);
+  curve(pv.map(x=>({t:x.t,v:pres(x.v)})),YP,"#2f7fd0",[2,3],1.4);
+  c.fillStyle="#222";c.font="bold 11px ui-monospace,Menlo,monospace";
+  c.fillText("Wind / Pres. / ACE Diagnosis",lx+8,ly+12);
+  c.font="10px ui-monospace,Menlo,monospace";
+  c.fillStyle="#1a5fc4";c.fillText("Wind(max="+Math.round(Math.max(...pv.map(x=>x.v)))+")",lx+38,ly+26);
+  c.fillText("Wind Fore",lx+38,ly+38);
+  c.fillStyle="#2f7fd0";c.fillText("Pres-[min="+Math.round(Math.min(...pv.map(x=>pres(x.v))))+"]",lx+lw-150,ly+26);
+  /* ACE 子面板 */
+  const ay=ly+lh*0.50, ah=lh*0.50-14;
+  let acc=0;const aceS=[],aceF=[];
+  for(let i=0;i<pv.length;i++){
+    if(i>0){const dh=pv[i].t-pv[i-1].t;
+      if(dh>0&&dh<240&&pv[i-1].v>=34) acc+=(pv[i-1].v*pv[i-1].v/10000)*(dh/6);}
+    aceS.push({t:pv[i].t,v:acc});
+  }
+  const aceEnd=Math.max(acc,+(h.ace||0));
+  aceF.push(...aceS.map(x=>({t:x.t,v:aceEnd*clamp((x.t-tMin)/Math.max(1,tMax-tMin)*1.0,0,1)})));
+  const aMax=Math.max(1,aceEnd)*1.08;
+  const YA=v=>ay+ah-(v/aMax)*(ah-16);
+  c.strokeStyle="#c8ced4";c.beginPath();c.moveTo(lx+34,ay+ah);c.lineTo(lx+lw-18,ay+ah);c.stroke();
+  curve(aceS,YA,"#0a9c3c",[],2); curve(aceF,YA,"#0a9c3c",[5,4],1.5);
+  c.fillStyle="#0a7c30";c.font="10px ui-monospace,Menlo,monospace";
+  c.fillText("ACE(max="+aceEnd.toFixed(3)+")",lx+38,ay+12);
+  c.fillText("ACE Fore",lx+38,ay+24);
+  /* ---- 右下：WMG Count 二值环罩 ---- */
+  const rx=halfW+PAD, ry=halfH+PAD, rw2=halfW-PAD*2, rh2=halfH-PAD*2;
+  c.fillStyle="#f4f6f8";c.fillRect(rx,ry,rw2,rh2);
+  const cell=Math.max(7,Math.round(Math.min(rw2,rh2)/54));
+  const nx=Math.floor((rw2-16)/cell), ny=Math.floor((rh2-40)/cell);
+  const ox=rx+8, oy=ry+32;
+  const RMAX=Math.min(rw2,rh2)*0.46;
+  /* 扫描范围按「眼壁外 3 倍 rmw / 唱片半径 1.8 倍」取，别用 R34 把冷区缩成一小点 */
+  const scanMax=Math.max(g.rmw*3.2, (B.grade>=1?satPlateRadius(g)*1.8:160));
+  /* WMG Count 用与德沃扎克判读同源的 16 方位环罩计数（图 309 记 "WMG Count: 12"）*/
+  const sc=dvColdestRing(g,Math.max(g.rmw*0.35,4),Math.max(g.R34*0.85,g.rmw*3));
+  let wmg=0;
+  for(let k=0;k<16;k++) if(tbbAt(sc.r,k*Math.PI/8,g)<=-46) wmg++;
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const px=(i+0.5)*cell-(nx*cell)/2, py=(j+0.5)*cell-(ny*cell)/2;
+    const r=Math.hypot(px,py)/RMAX*scanMax;
+    const ang=Math.atan2(py,px);
+    const T=tbbAt(r,ang,g);
+    const eyeK=(g.eye>0&&r<Math.max(g.eye*1.6,18))?1:0;
+    const coldK=T<=-46?1:0;              /* WMG 阈值 −46℃ */
+    c.fillStyle=eyeK?"#202020":(coldK?"#ffffff":"#8a8a8a");
+    c.fillRect(ox+i*cell,oy+j*cell,cell-0.6,cell-0.6);
+  }
+  c.fillStyle="#222";c.font="bold 11px ui-monospace,Menlo,monospace";
+  c.fillText("WMG Count: "+wmg+" / 16 方位",rx+8,ry+16);
+  c.font="10px ui-monospace,Menlo,monospace";c.fillStyle="#555";
+  c.fillText("白 = 眼壁环罩 ≤−46℃（WMG）　灰 = 外围云罩　黑 = 眼腔",rx+8,ry+rh2-8);
+  /* 页脚口径：写在左下白底面板内，不压住右下计数面板 */
+  c.fillStyle="#8a97a3";c.font="9.5px ui-monospace,Menlo,monospace";
+  c.fillText("版式参考 archive.dapiya.cn · DIAS/ 逐时帧；数据取自本模拟档案，非外部实测",
+             lx+8, ly+lh-5);
+}
 /* ==================================================================
    巅峰点检测：<b>每一个局部峰值都算一次巅峰</b>
    ==================================================================
@@ -30485,155 +31880,133 @@ function histOfficialAll(h){
 }
 
 /* ==================================================================
-   贴吧暖心分析（预览版 / 正式版）
+   Owen 式分析
    ------------------------------------------------------------------
-   台风吧独有的民间定强口径，与业务定强 / 官评平行、互不覆盖：
-   · 预览版：只对比「从 TD 起编气压降压多少」＋ 实测扫出的 hPa，
-             由该气压直接反算强度，不看眼、不看暖心。
-   · 正式版：按暖心纯度对实测 hPa 做 ± 修正
-             （纯暖心 → 实测偏保守 → 下调 hPa，更强；
-               冷心／结构散 → 实测虚低 → 上调 hPa，更弱），
-             再由修正后气压反算强度 —— 即「透过暖心分析得出台风强度」。
-   两版只写在回顾面板里，不进 best track、不改 h.peak / h.minP。
-   风压关系复用全站 v2pRaw / p2vB，故与气压图标定（蔷琵 170 kt /
-   891.7 hPa）同源；不摇随机数，同一台风反复打开结果一致。
+   台风气压 = 背景气压 − 0.88 × (强度/kt − 35) − (环流直径/km − 600) × 0.017
+            − (水汽/℃ + 20) × 0.6 + (眼径/km − 25) × 0.1 + 7
+   口径（与全站数据同源，不新造物理量）：
+     · 背景气压 = P_CEIL（1012 hPa，扰动级环境气压）
+     · 强度     = 归档巅峰 toKt(h.peak)
+     · 环流直径 = 2×巅峰快照 r34（与「R34 xxx km（直径 xxx km）」同口径）
+     · 水汽温度 = 水汽通道亮温（WV 6.7μm，权重峰约 400 hPa / 7 km），
+                  典型 −10 ~ −30 ℃；由巅峰位置海温按标准大气递减率
+                  推到中层后加纬度 / 强度微调，钳在 −30 ~ −10。
+                  公式里的 (水汽/℃ + 20) 正好以区间中点 −20℃ 归零，
+                  ±10℃ 只对应 ∓6 hPa 的小修正 —— 不是 IR 窗区云顶亮温
+     · 眼径     = 巅峰快照 eyeDiaKm，旧档回退 eye×2
+   只在回顾面板呈现，与业务定强 / 官评平行，不进 best track、不改 h.minP /
+   v2pRaw；不摇随机数，同一台风反复打开结果一致。
    ================================================================== */
-function warmAnalysis(h){
+function owenAnalysis(h){
   const sn = (h && h.peakSnap) || {};
-  const bias  = (sn.pBias === undefined ? 4.5 : sn.pBias);
-  const sizeK = sn.sizeK || 1;
-  const nature = h.nature || "TROP";
-  /* 起编气压：首个 6 小时报点（生成瞬间落的那个），缺报点则回退 */
-  const b0 = (h.bt && h.bt.length) ? h.bt[0] : null;
-  let p0 = (b0 && isFinite(b0.p)) ? b0.p
-         : (b0 ? v2pRaw(b0.v||0, bias, nature, sizeK) : P_CEIL);
-  p0 = clamp(p0, P_FLOOR_ABS, 1016);
-  /* 实测扫压 = 归档最低气压 */
-  const pm = clamp((isFinite(h.minP) ? h.minP : v2pRaw(h.peak||0, bias, nature, sizeK)),
-                   P_FLOOR_ABS, 1016);
-  const drop = Math.max(0, p0 - pm);
-  const days = Math.max(0.25, (h.lifeH||24)/24);
-  const rate = drop/days;
-  /* 气压 → 强度：与全站同一条风压关系，封顶 194 kt。
-     P_BANDS 相邻等级区间有意重叠，同一气压会对应多个风速 ——
-     不消歧会把 115 kt / 960 hPa 反算成 96 kt。
-     预览版以实测巅峰为基准、正式版以预览定强为基准，气压变化后沿同一条
-     曲线连续反解，不跳到重叠区另一分支 —— 这样「下调 hPa → 更强 /
-     上调 → 更弱」的方向才不会被区间重叠反过来。 */
-  const realV = toKt(h.peak||0);
-  const vOf = function(p, hint){
-    const kt = p2vB(clamp(p,P_FLOOR_ABS,1016), bias, sizeK, hint);
-    return Math.min(194, Math.round(kt*MS2KT));
-  };
-  const vPrev = vOf(pm, realV);
-
-  /* ---- 暖心纯度：眼质量 / 眼深邃 / 眼旋出 / 结构扎实 / 环境洁净 / 性质 ---- */
-  let sol = 0.5;
+  const kt = toKt(h.peak || 0);
+  const R34 = Math.max(+(sn.r34 || 0), 0);
+  const diaKm = 2*R34;                       /* 环流直径 km */
+  /* ================================================================
+     水汽温度 = 水汽通道（WV 6.7μm）亮温，不是 IR 窗区云顶 TBB
+     ================================================================
+     WV 通道权重函数峰在约 400 hPa（7 km），典型亮温就在 −10 ~ −30℃，
+     而 IR 窗区最冷环可到 −89℃（那是穿透对流层顶的深对流，不是水汽层）。
+     由巅峰位置海温 sstAt 按标准大气递减率 6.5℃/km 推到 400 hPa：
+       热带中层略高（7.45 km）、中纬度 7.0 km；再按纬度补一点中层冷却，
+       强气旋的湿冷上对流层让 WV 亮温最多再偏冷 3℃。
+     全程确定性：不调 dvorakOfSnap（那条会摇 rnd()）、不写回快照。
+     ================================================================ */
+  let moistC = NaN;
   try{
-    sol = clamp(structSolidity({
-      eyeQ:sn.eyeQ||0, eyeDepth:sn.eyeDepth||0,
-      eyeCollK:sn.eyeCollK||0, eyeBandK:sn.eyeBandK||0,
-      tumor:sn.tumor, erc:sn.erc||0, shearMag:sn.shearMag||0,
-      exposeK:sn.exposeK||0, dryK:sn.dryK||0 }), 0, 1);
+    const sstC = sstAt(sn.lon, sn.lat);
+    const aLat = Math.abs(sn.lat || 0);
+    const z400 = 7.0 + 0.45*clamp((25 - aLat)/25, 0, 1);
+    let wvC = sstC - 6.5*z400;
+    wvC -= 0.085*aLat;                       /* 中纬度中层更冷 */
+    wvC -= 3.0*clamp((kt - 35)/150, 0, 1);  /* 强气旋湿冷上对流层 */
+    moistC = clamp(wvC, -30, -10);
   }catch(e){}
-  const eyeQ    = clamp(sn.eyeQ||0, 0, 1);
-  const eyeDep  = clamp(sn.eyeDepth||0, 0, 1);
-  const eyeForm = clamp((sn.eyeForm===undefined) ? ((sn.eye||0)>0?1:0) : sn.eyeForm, 0, 1);
-  const env = clamp(1 - (clamp((sn.shearMag||0)/20,0,1)
-                       + clamp((sn.exposeK||0)/0.50,0,1)
-                       + clamp((sn.dryK||0)/0.45,0,1))/3, 0, 1);
-  const COLD = {TROP:0, WV:0.45, MD:0.55, SS:0.62, SD:0.72, CV:0.90, XT:1};
-  const cold = (COLD[nature]===undefined ? 0.5 : COLD[nature]);
-  const warmQ = clamp(0.30*sol + 0.22*eyeQ + 0.14*eyeDep + 0.12*eyeForm
-                    + 0.22*env - 0.55*cold, 0, 1);
-  /* 正式版气压修正：0.52 为「实测刚好可信」中线 */
-  let dP = clamp((0.52 - warmQ)*34, -16, 16);
-  const dia = sn.eyeDiaKm || (sn.eye||0)*2 || 0;
-  let eyeAdj = 0, fx = null;
-  try{ fx = eyeFixQ(dia); }catch(e){}
-  if(dia>0 && dia<15.5)        eyeAdj = -2.5;   // 针眼常被低估 → 再压低
-  else if(dia>80)              eyeAdj = +2.5;   // 超大眼常高估 → 抬高
-  else if(dia>=30 && dia<=60)  eyeAdj = -1.0;   // 最可靠眼型 → 小幅下调
-  dP = Math.round(clamp(dP+eyeAdj, -18, 18)*10)/10;
-  const pFin = clamp(pm + dP, P_FLOOR_ABS, 1016);
-  const vFin = vOf(pFin, vPrev);
-
-  const why = [];
-  why.push("结构扎实 "+(sol*100).toFixed(0)+"% · 眼质量 "+(eyeQ*100).toFixed(0)+"%");
-  if(eyeForm < 0.9) why.push("眼尚未完全旋出（"+(eyeForm*100).toFixed(0)+"%）");
-  if(env < 0.9) why.push("切变／干空气／中心暴露削弱暖心");
-  if(cold > 0) why.push(nature+" "+(cold>0.8?"冷心":"半冷心")+"，暖心不纯");
-  if(eyeAdj !== 0 && fx) why.push(fx.cls+"定强分歧补 "+(eyeAdj>0?"+":"")+eyeAdj+" hPa");
-  if(warmQ >= 0.70) why.push("暖心纯净、眼壁闭合，实测扫压偏保守");
-  if(!why.length) why.push("形态与环境均支持纯暖心");
-
-  /* 官评只取已归档的缓存值（由 histOfficialAll 写入，与列表／年鉴同源）；
-     不在这里重跑定强链 —— 暖心分析是独立口径，不该触发 ADT / 德沃扎克重算。
-     旧条目没有缓存时就不显示这一项，宁缺勿造。 */
+  /* 缺快照时退回区间中点 −20℃：(水汽+20) 正好归零，不制造虚假偏移 */
+  if(!isFinite(moistC)) moistC = -20;
+  const eyeKm = +(sn.eyeDiaKm || (sn.eye || 0)*2 || 0);
+  const pBg = P_CEIL;
+  /* 逐项修正值（hPa）：严格照公式，不擅自改系数或常数 */
+  const tKt   = -0.88*(kt - 35);
+  const tDia  = -(diaKm - 600)*0.017;
+  const tMoist= -(moistC + 20)*0.6;
+  const tEye  = (eyeKm - 25)*0.1;
+  const tConst= 7;
+  const pRaw  = pBg + tKt + tDia + tMoist + tEye + tConst;
+  const pOwen = clamp(pRaw, P_FLOOR_ABS, 1016);
+  const pReal = clamp((h.minP !== null && h.minP !== undefined && isFinite(h.minP) && +h.minP > 0)
+                      ? +h.minP
+                      : v2pRaw(h.peak||0, (sn.pBias===undefined?4.5:sn.pBias),
+                               h.nature||"TROP", sn.sizeK||1), P_FLOOR_ABS, 1016);
+  let vOwen = null;
+  try{
+    vOwen = Math.min(194, Math.round(p2vB(pOwen, (sn.pBias===undefined?4.5:sn.pBias),
+                                          sn.sizeK||1, kt)*MS2KT));
+  }catch(e){}
   const offKt = (isFinite(h.officialKt) && h.officialKt > 0) ? h.officialKt : null;
-  return {p0:p0, pm:pm, drop:drop, rate:rate, vPrev:vPrev,
-          warmQ:warmQ, sol:sol, dP:dP, pFin:pFin, vFin:vFin,
-          why:why, realKt:toKt(h.peak||0), offKt:offKt,
-          nature:nature, eyeCls:(fx?fx.cls:"—")};
+  return {pBg:pBg, kt:kt, diaKm:diaKm, R34:R34, moistC:moistC, eyeKm:eyeKm,
+          tKt:tKt, tDia:tDia, tMoist:tMoist, tEye:tEye, tConst:tConst,
+          pRaw:pRaw, pOwen:pOwen, pReal:pReal, vOwen:vOwen, offKt:offKt,
+          realKt:toKt(h.peak||0)};
 }
-
-let _warmH = null, _warmTab = "preview";
-function renderWarmPanel(h, tab){
-  const box = document.getElementById("stWarmBody");
+function renderOwenPanel(h){
+  const box = document.getElementById("stOwenBody");
   if(!box || !h) return;
-  const w = warmAnalysis(h);
-  const f1 = function(n){ return n.toFixed(1); };
-  const cat = function(k){ try{ return sshwsCat(k).k; }catch(e){ return "—"; } };
-  const kv = function(items){
-    return '<div class="wKv">'+items.map(function(x){
-      return '<span>'+x[0]+' <b>'+x[1]+'</b></span>'; }).join('')+'</div>';
-  };
-  document.querySelectorAll("#stWarmTabs .chip").forEach(function(b){
-    if(b.classList) b.classList.toggle("on", b.dataset.warm===tab);
+  const o = owenAnalysis(h), f = n => n.toFixed(1);
+  const sign = n => (n>=0?"+":"")+f(n);
+  const cat = k => { try{ return sshwsCat(k).k; }catch(e){ return "—"; } };
+  const kv = items => '<div class="wKv">'+items.map(x=>'<span>'+x[0]+' <b>'+x[1]+'</b></span>').join('')+'</div>';
+  let html = '';
+  html += '<div>Owen 式分析 · <b>由强度 / 尺度 / 水汽温度 / 眼径直接合成气压</b>　'+
+          '<span style="font-size:11px">与实测扫压、官评平行，互不覆盖</span></div>';
+  html += '<div class="wFormula">台风气压 = 背景气压 − 0.88 × (强度/kt − 35)'+
+          ' − (环流直径/km − 600) × 0.017 − (水汽/℃ + 20) × 0.6'+
+          ' + (眼径/km − 25) × 0.1 + 7</div>';
+  html += kv([["背景气压", f(o.pBg)+" hPa"], ["强度", f(o.kt)+" kt"],
+              ["环流直径", Math.round(o.diaKm)+" km（R34 "+Math.round(o.R34)+"）"],
+              ["水汽温度", f(o.moistC)+" ℃（WV 通道亮温，−10~−30）"],
+              ["眼径", f(o.eyeKm)+" km"]]);
+  /* 逐项贡献条：以各修正绝对值之和为满格 */
+  const terms = [["强度项 −0.88×(kt−35)", o.tKt],
+                 ["尺度项 −(直径−600)×0.017", o.tDia],
+                 ["水汽项 −(水汽温度+20)×0.6", o.tMoist],
+                 ["眼径项 +(眼径−25)×0.1", o.tEye],
+                 ["常数 +7", o.tConst]];
+  const amp = Math.max(1, terms.reduce((a,x)=>a+Math.abs(x[1]),0));
+  html += '<div style="margin-top:8px;font-size:11.5px;color:#7f9ab5">逐项修正（hPa）</div>';
+  terms.forEach(([nm,v])=>{
+    html += '<div style="display:flex;align-items:center;gap:8px;font-size:11.5px">'+
+      '<span style="min-width:206px">'+nm+'</span>'+
+      '<span style="width:70px;text-align:right;font-family:ui-monospace,Menlo,monospace;color:'+
+        (v<0?"#2f6fc4":"#d08030")+'">'+sign(v)+'</span>'+
+      '<span style="flex:1;height:7px;border-radius:999px;background:#dcecff;overflow:hidden">'+
+        '<i style="display:block;height:100%;width:'+clamp(Math.abs(v)/amp*100,1,100).toFixed(1)+
+        '%;background:'+(v<0?"#4a86e8":"#e8a24a")+'"></i></span></div>';
   });
-  let html = "";
-  if(tab !== "final"){
-    html += '<div>预览版 · <b>只算降压，不看暖心</b>　<span style="font-size:11px">先按实测扫压给个初值，正式版可能再压下去或抬上来</span></div>';
-    html += kv([["TD 起编气压", f1(w.p0)+" hPa"], ["实测扫压", f1(w.pm)+" hPa"],
-                ["累计降压", '<span style="color:#e0519b">−'+f1(w.drop)+" hPa</span>"],
-                ["平均降压", f1(w.rate)+" hPa/天"]]);
-    html += '<div class="wBar"><i style="width:'+clamp(w.drop/130*100,3,100).toFixed(1)+'%"></i></div>';
-    html += '<div class="wNote">降压条以 130 hPa 为满格（扰动 1012 → 超顶超约 890 的量级）</div>';
-    html += '<div style="margin-top:9px">预览定强 <span class="wBig">'+w.vPrev+' kt</span> · '+cat(w.vPrev)
-          + '　<span style="font-size:11px">由实测扫压直接反算（风压关系，未做暖心修正）</span></div>';
-    html += '<div class="wNote" style="margin-top:7px">吧友备注：起编取首个 6 小时报点，实测扫压取归档最低气压；'
-          + '此版不看眼、不看暖心，只认「压了多少」。</div>';
-  } else {
-    const dAbs = f1(Math.abs(w.dP));
-    const dir = w.dP < -0.05 ? '<span style="color:#2f8fd0;font-weight:800">下调 '+dAbs+' hPa</span>'
-              : w.dP > 0.05 ? '<span style="color:#e06a20;font-weight:800">上调 +'+dAbs+' hPa</span>'
-              : '<span>持平（实测可信）</span>';
-    html += '<div>正式版 · <b>暖心分析</b>　<span style="font-size:11px">透过暖心结构修订实测气压，再反推强度</span></div>';
-    html += '<div style="margin:7px 0">暖心纯度 <span class="wBig">'+(w.warmQ*100).toFixed(0)+'%</span>　·　'
-          + (w.warmQ>=0.7 ? "纯暖心、结构扎实" : w.warmQ>=0.45 ? "暖心一般、存在分歧" : "暖心不纯／偏冷心")+'</div>';
-    html += '<div class="wBar"><i style="width:'+clamp(w.warmQ*100,2,100).toFixed(1)+'%"></i></div>';
-    html += '<div class="wNote">依据：'+w.why.join('；')+'</div>';
-    html += '<div style="margin-top:9px">实测扫压 <b>'+f1(w.pm)+' hPa</b> → 暖心修正 '+dir
-          + ' → <b style="color:#c2437f">'+f1(w.pFin)+' hPa</b></div>';
-    html += '<div style="margin-top:7px">暖心定强 <span class="wBig">'+w.vFin+' kt</span> · '+cat(w.vFin)
-          + '　<span style="font-size:11px">（修正后气压反算，封顶 194 kt）</span></div>';
-    html += kv([["预览版", w.vPrev+" kt"], ["实测巅峰", w.realKt+" kt"],
-                ["暖心定强", w.vFin+" kt"],
-                ["较预览", (w.vFin-w.vPrev>0?"+":"")+(w.vFin-w.vPrev)+" kt"]]);
-    const diff = w.vFin - w.realKt;
-    const offTxt = (w.offKt===null) ? ""
-      : "；与官评 "+(w.vFin-w.offKt>0?"+":"")+(w.vFin-w.offKt)+" kt";
-    html += '<div class="wNote" style="margin-top:6px">与实测巅峰相差 '+(diff>0?"+":"")+diff+' kt'+offTxt
-          + '。　贴吧独有口径，非业务定强，不进 best track、不改档案数值。</div>';
-  }
+  const diff = o.pOwen - o.pReal;
+  html += '<div style="margin-top:10px">Owen 气压 <span class="wBig">'+f(o.pOwen)+' hPa</span>'+
+          '　<span style="font-size:11px">（公式原值 '+f(o.pRaw)+'，钳制在 '+
+          P_FLOOR_ABS+'–1016）</span></div>';
+  html += '<div class="wBar"><i style="width:'+
+          clamp((1016-o.pOwen)/(1016-P_FLOOR_ABS)*100,3,100).toFixed(1)+'%"></i></div>';
+  html += '<div class="wNote">气压条以 1016 hPa 为 0%、'+P_FLOOR_ABS+' hPa 为满格</div>';
+  html += kv([["实测最低气压", f(o.pReal)+" hPa"],
+              ["与实测差", (diff>0?"+":"")+f(diff)+" hPa"],
+              ["公式反算强度", (o.vOwen===null?"—":o.vOwen+" kt · "+cat(o.vOwen))],
+              ["实测巅峰", f(o.realKt)+" kt"]]);
+  const offTxt = (o.offKt===null) ? "" : "；官评 "+f(o.offKt)+" kt";
+  html += '<div class="wNote" style="margin-top:6px">公式反算复用全站风压关系 '+
+    '<code>p2vB</code>（仅展示，不写回档案）；不摇随机数、不进 best track。'+
+    '水汽温度取水汽通道（WV 6.7μm，权重峰约 400 hPa）亮温，典型 −10~−30℃；'+
+    '公式里的 +20 正好以区间中点 −20℃ 归零，±10℃ 只换来 ∓6 hPa 的小修正'+
+    offTxt+'。</div>';
   box.innerHTML = html;
 }
-function initWarmPanel(h){
-  _warmH = h; _warmTab = "preview";
-  document.querySelectorAll("#stWarmTabs .chip").forEach(function(b){
-    b.onclick = function(){ _warmTab = b.dataset.warm || "preview"; renderWarmPanel(_warmH, _warmTab); };
-  });
-  renderWarmPanel(h, _warmTab);
+function initOwenPanel(h){
+  try{ renderOwenPanel(h); }catch(e){
+    const box=document.getElementById("stOwenBody");
+    if(box) box.innerHTML='<div class="wNote">该档案缺少巅峰快照，无法计算 Owen 式分析。</div>';
+  }
 }
 
 /* ==================================================================
@@ -31814,8 +33187,8 @@ function showStormReview(h){
       "箭头方向为气旋式环流叠加向内入流；<br>强度曲线为该气旋全程每 3 小时的风速与气压，"+
       "背景色带为 SSHWS 等级区间。";
   }
-  /* 贴吧暖心分析：预览版 / 正式版，默认预览 */
-  try{ initWarmPanel(h); }catch(e){}
+  /* Owen 式分析：按公式逐项合成气压 */
+  try{ initOwenPanel(h); }catch(e){}
   openModal("modalStorm");
 }
 
@@ -31893,7 +33266,9 @@ function updateAnimHud(){
   });
   /* 损失条 + 金额（单位：亿美元，沿用 season.loss） */
   const loss=Math.max(0, Number(season.loss)||0);
-  const lf=$("#ahLossFill"); if(lf) lf.style.width=Math.min(100,loss/ANIM_LOSS_FULL*100).toFixed(1)+"%";
+  /* 1000kt 档每秒 +50 亿，满量程放宽到 2000 亿（40 秒填满）；
+     常规档仍 400 亿，逐位不变 */
+  const lf=$("#ahLossFill"); if(lf) lf.style.width=Math.min(100,loss/(KT1000_ON?2000:ANIM_LOSS_FULL)*100).toFixed(1)+"%";
   const lv=$("#ahLossVal"); if(lv) lv.textContent="$"+loss.toFixed(4);
   /* 事件日志：最近 4 条纯文本，带 [ ] 方括号 bullet；LOG 变了才重建 DOM */
   const sig=LOG.length+"|"+(LOG[0] ? LOG[0].t+LOG[0].html.slice(0,48) : "")+
@@ -32694,6 +34069,38 @@ $("#btnVwsLifeOff").onclick = e=>{ VWS_LIFE_ON=!VWS_LIFE_ON; e.target.classList.
   e.target.textContent = VWS_LIFE_ON? "生命史 关闭对照":"生命史 已关（旧值）";
   _vwsCache.key=null; toast(VWS_LIFE_ON? "切变事件生命史已开启（120–240 h）":"切变事件改回旧生命史（72–180 h）"); };
 
+function setKt1000Mode(on){
+  KT1000_ON = !!on;
+  VMAX = KT1000_ON ? VMAX_1000 : 100;
+  /* 主面板 + 极矮屏备用：四条强度修改器滑块上限同步放开 / 收回 */
+  [["mPeak","mPeakV"],["mKt","mKtV"],["mPeak2","mPeakV2"],["mKt2","mKtV2"]].forEach(ids=>{
+    const el=document.getElementById(ids[0]); if(!el) return;
+    el.max = KT1000_ON ? "1000" : "194";
+    if(+el.value > +el.max) el.value = el.max;
+    const v=document.getElementById(ids[1]);
+    if(v) v.textContent = el.value;
+  });
+  /* 风压曲线补一段 194→1000 kt，使逆天档气压不至于卡在 863.8 hPa。
+     关闭时弹掉，P_BANDS 恢复原 6 档、逐位不变。 */
+  try{
+    const last=P_BANDS[P_BANDS.length-1];
+    if(KT1000_ON && last.kt1 < 1000)
+      P_BANDS.push({kt0:194, kt1:1000, pHi:863.8, pLo:P_FLOOR_ABS});
+    else if(!KT1000_ON && last.kt1 >= 1000) P_BANDS.pop();
+  }catch(e){}
+  const b=document.getElementById("btnKt1000");
+  if(b){
+    b.classList.toggle("on", KT1000_ON);
+    b.textContent = KT1000_ON ? "1000kt 模式 开" : "1000kt 模式 关";
+  }
+}
+$("#btnKt1000").onclick = e=>{
+  setKt1000Mode(!KT1000_ON);
+  toast(KT1000_ON ? "逆天 1000kt 模式已开启：强度上限 1000 kt，每秒损失约 50 亿美元"
+                  : "1000kt 模式已关闭：强度上限回到 194 kt，损失回到常规口径");
+};
+$("#btnKt1000").dataset.kt1000 = "1";
+
 $("#btnBrown").onclick = e=>{ env.brown = env.brown===0 ? 1 : 0; e.target.classList.toggle("on", env.brown===1);
   e.target.textContent = (env.brown===1)? "棕海 棕海效应 开":"棕海 棕海效应 关";
   toast(env.brown===1? "棕海 棕海效应已开启：澳洲湿季内陆可维持 / 加强" : "棕海 棕海效应已关闭：登陆后正常衰减"); };
@@ -32729,6 +34136,11 @@ bindChips("#layerChips", (d,on)=>{
   if(d.layer==="sst"||d.layer==="city") markStaticDirty();   // HUD / 城市层缓存失效
   /* 底图 / 经纬网属于静态缓存层，开关后必须重绘 */
   if(d.layer==="sat"||d.layer==="grid"||d.layer==="coast") markStaticDirty();
+  if(d.layer==="aceHeat"){
+    aceHeatKey="";                       // 强制按新视图 / 新数据重建一次
+    toast(on ? "ACE 热力图已开启：按 "+clock.year+" 年每 6h 入账报点着色（同源 ACE 账本）"
+             : "ACE 热力图已关闭", 2400);
+  }
 });
 syncTrueColorChips();          // 初始化时同步（默认真实色彩 → 海温/风切 chip 置灰）
 /* ---- 渲染模式：云图渲染 / 纯图标 ----
@@ -32738,6 +34150,26 @@ bindChips("#renderChips", d=>{
   setRenderMode(d.render || "cloud");
 });
 setRenderMode(RENDER_MODE, true);   /* 初始化同步（不弹提示、不额外重绘两次） */
+/* 巅峰云图 IR palette：TCS 同款 IR-BW / NRL / BD 三档 */
+(function(){
+  const el=$("#irPalette"); if(!el) return;
+  const st=$("#irPalState");
+  const sync=(quiet)=>{
+    if(SAT_IR_PALETTE==="old" || !SAT_PAL_LABEL[SAT_IR_PALETTE]) SAT_IR_PALETTE="irbw";
+    el.value = SAT_IR_PALETTE;
+    if(st) st.textContent = "巅峰云图："+(SAT_PAL_LABEL[SAT_IR_PALETTE]||"");
+    /* 回顾面板里的三档 chip 同步高亮 */
+    document.querySelectorAll("#stIrChips .chip").forEach(x=>
+      x.classList.toggle("on", x.dataset.pal===SAT_IR_PALETTE));
+    if(!quiet) toast("巅峰云图 IR palette → <b>"+(SAT_PAL_LABEL[SAT_IR_PALETTE]||"")+"</b>",1700);
+    /* 只在回顾弹窗真的开着时才即时重绘；启动 / 读档阶段一律不绘制，
+       避免额外绘制扰动随机序列与年度档案（色标每次绘制时现读，不会不同步）*/
+    const ms=document.getElementById("modalStorm");
+    if(ms && !ms.hidden){ try{ if(typeof drawStView==="function") drawStView(); }catch(e){} }
+  };
+  el.onchange=()=>{ SAT_IR_PALETTE = el.value || "irbw"; sync(); };
+  sync(true);
+})();
 
 /* ---- 台风图标：NHCSL / SMCY / 对照 ----
    此前 #iconChips 从未绑定 onclick，所以点了没有任何反应 */
@@ -33056,12 +34488,43 @@ function seasonRate(){
   }
   return seasonP(env.basin, clock.month);
 }
+function kt1000Loss(dtReal){
+  /* 1000kt 模式：约 50 亿美元 / 现实秒（与倍速无关、暂停即停）。
+     season.loss 与场上每个活跃气旋的 lossTotal / lossDirect 同源分摊，
+     使 HUD、年鉴、台风回顾、除名读数看到的是同一笔损失。
+     不摇 rnd()、不写 track、不动 ACE。 */
+  const live = storms.filter(s=>!s.dead && s.v>0);
+  if(!live.length) return;
+  const total = KT1000_LOSS_PER_SEC*dtReal;
+  const each  = total/live.length;
+  for(const s of live){
+    s.lossTotal  = (s.lossTotal  || 0) + each;
+    s.lossDirect = (s.lossDirect || 0) + each;
+    if(!s.cityLoss) s.cityLoss = [];
+  }
+  season.loss += total;
+}
+function kt1000Boost(dt){
+  /* 1000kt 模式：放在所有 s.step(dt) 之后，避免被平衡强度(MPI)衰减拉回。
+     指数趋近，不摇 rnd()、不写随机数状态；同步 peak / p 让档案与显示一致。 */
+  const k = clamp(0.30*dt, 0, 1);
+  for(const s of storms){
+    if(s.dead || !(s.v > 0)) continue;
+    const gap = Math.max(0, VMAX_1000 - s.v);
+    /* 指数趋近之外再给一条保底推进：抵消 step() 里朝向平衡强度(MPI)的衰减，
+       否则稳态只能停在 930 kt 左右，顶不到 1000 kt 档名。 */
+    s.v = Math.min(VMAX, s.v + gap*k + (gap > 0.5 ? 4.0*dt : 0));
+    if(s.v > (s.peak||0)) s.peak = s.v;
+    try{ s.p = v2pRaw(s.v, s.pBias, s.nature, s.sizeK); }catch(e){}
+  }
+}
 function stepSim(dt){
   advanceClock(dt);
   decayColdWake(dt);                              // 冷尾流恢复（每满 1 h 衰减一次）
   fujiwhara(dt);                                  // 藤原效应（先算相互作用）
   coldVortexKill(dt);                             // 冷涡切死热带气旋（须在 step 之前，先定 cvShear/cvDry）
   for(const s of storms) s.step(dt);
+  if(KT1000_ON) kt1000Boost(dt);
   /* 香港风球：每步一判，持续发布／改发／取消（可越级） */
   hkoTick();
   /* 澳门风球：与香港独立判发 */
@@ -33190,6 +34653,9 @@ function frame(now){
        现在用 safe() 逐段包裹，<b>即便模拟出错也绝不阻断渲染</b>。
        ================================================================ */
     if(playing){
+      /* 1000kt 模式：每 1 现实秒 += 50 亿美元（season.loss 单位即亿美元）。
+         按 dtReal 而非模拟小时计，所以与倍速无关、暂停即停。 */
+      if(KT1000_ON) kt1000Loss(dtReal);
       let rem = speed*dtReal;              // speed × = 模拟小时/秒
       let guard=0;
       while(rem>0 && guard++<40){ const st=Math.min(1,rem); safe("stepSim", ()=>stepSim(st)); rem-=st; }
@@ -33583,7 +35049,7 @@ document.addEventListener("click", (e)=>{
   var KEY='tcSetPrefsV1', SEL='#modalSet';
   var SKIP_RANGE={mPeak2:1,mKt2:1};           /* 手动改强度修改器：会动当前气旋，不重放 */
   var TOGGLES=['btnAuto','btnBrown','btnBurstOn','btnEnsoAuto',
-               'btnExPurple','btnQuad','btnVwsLifeOff','btnVwsSeason'];
+               'btnExPurple','btnQuad','btnKt1000','btnVwsLifeOff','btnVwsSeason'];
   var RADIOS=['basinChips','renderChips','iconChips'];
   var PRESETS=['btnLifeShort','btnLifeNorm','btnLifeLong'];
   var applying=false, restored=false, timer=0, dirty=false;
@@ -33641,6 +35107,14 @@ document.addEventListener("click", (e)=>{
     if(!d || d.v!==1){ applying=false; return; }
     applying=true;
     try{
+      /* 0) 1000kt 模式先于滑块恢复：否则 mPeak/mKt 仍被 max=194 钳制，
+            存档里的 >194 值会被浏览器截断，开启模式后也回不到原值 */
+      (function(){
+        var el=document.getElementById('btnKt1000'); if(!el) return;
+        var w=(d.toggles||{}).btnKt1000;
+        if(w && typeof w==='object') w=w.text;
+        if(w!==undefined && txt(el)!==w) el.click();
+      })();
       /* 1) 滑块 / 下拉：值相同就不触发，避免 ENSO、修改器等副作用 */
       Object.keys(d.ranges||{}).forEach(function(id){
         var el=document.getElementById(id); if(!el) return;
@@ -33704,7 +35178,7 @@ document.addEventListener("click", (e)=>{
     document.addEventListener('click',function(e){
       if(!trusted(e)) return;
       var t=e.target && e.target.closest && e.target.closest(
-        SEL+' button, '+SEL+' .chip, #speedSeg button');
+        SEL+' button, '+SEL+' .chip, #speedSeg button, #stIrChips .chip');
       if(t){ dirty=true; save(); }
     });
     window.addEventListener('beforeunload',saveNow);
