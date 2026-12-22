@@ -19983,20 +19983,24 @@ function liveCloudTex(s, R){
   const S = Math.min(224, Math.max(112, Math.round(R*2/16)*16));
   let g;
   try{
-    g = stormGeom({r34: r34, rmw: rmw, eye: eye, lat: s.lat, kt: kt, p: s.p || 0,
+    const snapL = {r34: r34, rmw: rmw, eye: eye, lat: s.lat, lon: s.lon,
+                   kt: kt, p: s.p || 0, name: s.name || "", no: s.no || "",
                    asym: s.shearAsym || 0, shearDir: s.shearDir || 0,
-                   eyeDepth: s.eyeDepth || 0, wrapK: s.wrapK,
-                   eyeBandK: s.eyeBandK, eyeCollK: s.eyeCollK,
+                   eyeDepth: s.eyeDepth || 0, eyeDiaKm: (s.eyeDiaKm || eye*2 || 0),
+                   wrapK: s.wrapK, eyeBandK: s.eyeBandK, eyeCollK: s.eyeCollK,
                    eyeMixDir: s.eyeMixDir, exposeK: s.exposeK,
                    eyeForm: (s.eyeForm === undefined ? 1 : s.eyeForm),
-                   /* 主地图靠下方 ctx.rotate(-s.rot) 整团连续旋转，
-                      这里传 0 以免云场内部相位再叠一次变成双速旋转；
-                      台风回顾的静态快照仍带真实 rot，用来还原当时方位
-                      （rot 是逆时针转角，与内部相位 rotP*sn 同源）。*/
-                   rot: 0,
-                   ercMode: s.ercMode || "",
-                    nature: s.nature || "TROP",
-                    coreWarm: (s.coreWarm === undefined ? 1 : s.coreWarm)}, S, S);
+                   eyeQ: s.eyeQ, eyeVis: s.eyeVis,
+                   /* 主地图靠下方 ctx.rotate(-s.rot) 整团连续旋转 */
+                   rot: 0, ercMode: s.ercMode || "",
+                   nature: s.nature || "TROP",
+                   coreWarm: (s.coreWarm === undefined ? 1 : s.coreWarm)};
+    g = stormGeom(snapL, S, S);
+    /* 与巅峰云图卫星链路同源：收敛形态 + 卫星眼参数 + 爆发档，
+       否则外面看到的结构 / 眼 / CDO 会和点开回顾的云图不一致 */
+    g = satShapeGeom(snapL, Object.assign({}, g, satEyeGeom(snapL, g), {eye: g.eye || 0}));
+    const BL = convBurstOf(snapL, g);
+    g.burstK = BL.k; g.burstGrade = BL.grade; g.eyeFillK = BL.eyeFillK;
   }catch(e){ return (hit ? hit.cv : null); }
   const RMAX = Math.max(g.R34*1.55, 60);
   const cv = document.createElement("canvas"); cv.width = cv.height = S;
@@ -20012,8 +20016,10 @@ function liveCloudTex(s, R){
       const ang = Math.atan2(dy, dx);
       try{ cl = cloudField(r, ang, g); }catch(e){ cl = 0; }
       if(!(cl > 0.015)) continue;
-      /* 模拟云图：IR-BW 红外灰度（与巅峰云图同一套云顶信号） */
-      const sig = satCloudSignalLive(r, ang, g, cl);
+      /* 模拟云图：与巅峰云图共用同一套 satCloudSignal（含爆发/散点对流），
+         只在外缘做柔和淡出，避免主地图贴图出现硬圆边 */
+      let sig = satCloudSignal(r, ang, g, cl);
+      sig *= 1 - 0.80*sstep(RMAX*0.78, RMAX*0.99, r);
       if(!(sig > 0.012)) continue;
       const q = satBWRGB(sig, kt);
       const al = Math.round(255*sstep(0.012, 0.20, sig));
