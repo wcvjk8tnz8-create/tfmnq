@@ -20013,7 +20013,7 @@ function liveCloudTex(s, R){
       try{ cl = cloudField(r, ang, g); }catch(e){ cl = 0; }
       if(!(cl > 0.015)) continue;
       /* 模拟云图：IR-BW 红外灰度（与巅峰云图同一套云顶信号） */
-      const sig = satCloudSignal(r, ang, g, cl);
+      const sig = satCloudSignalLive(r, ang, g, cl);
       if(!(sig > 0.012)) continue;
       const q = satBWRGB(sig, kt);
       const al = Math.round(255*sstep(0.012, 0.20, sig));
@@ -28109,6 +28109,38 @@ function nrlColor(c){
   if(c > -86) return mix([255,255,0], [255,245,150], (-79.5 - c)/6.5);
   if(c > -92) return mix([255,245,150], [255,255,255], (-86 - c)/6.0);
   return [255,255,255];
+}
+/* 主地图 224px 贴图专用：平滑版云顶信号。
+   巅峰云图那套 satCloudSignal 是给 900px 光栅写的，含高频 fbm 纹理、
+   雨带缝隙和散点对流泡；缩到 224px 再放大到屏幕会严重走样成密集条纹
+   （看着像密集恐惧）。这里用回线上版较平滑的算法，只保留 CDO 密实 +
+   外围打散，主地图不再出现高频条纹。 */
+function satCloudSignalLive(r, ang, g, cl){
+  if(!(cl > 0.015)) return 0;
+  const rmw = Math.max(g.rmw || 25, 8);
+  const sn  = g.sn || 1;
+  const R34 = Math.max(g.R34 || 120, 60);
+  const ux = Math.cos(ang)*r, uy = Math.sin(ang)*r;
+  const seed = ((R34*0.013 + rmw*0.071 + (g.vmax||60)*0.019) % 97) + 3.1;
+  const rad = Math.max(r/rmw, 0.28);
+  const twist = sn*((g.rot||0)*0.18 - 1.35*Math.log(0.28 + rad));
+  const cs = Math.cos(twist), ss = Math.sin(twist);
+  const tx = (cs*ux - ss*uy)/(R34*0.24), ty = (ss*ux + cs*uy)/(R34*0.24);
+  const n1 = _fbm5n(tx*0.60 + seed, ty*0.60 - seed*0.7);
+  const n2 = _fbm5n(tx*1.70 + 7.3, ty*1.70 - 2.1);
+  const n3 = _fbm5n(ux/(R34*0.075) + seed*2.1, uy/(R34*0.075) - seed);
+  const cluster = sstep(0.11, 0.40, n1 + 0.24*(n2 - 0.25));
+  const outer = sstep(R34*0.32, R34*0.88, r);
+  const holes = 1 - 0.58*outer*(1 - cluster);
+  let sig = cl*(0.62 + 0.42*cluster + 0.28*(n2 - 0.25))*holes;
+  sig += 0.20*cl*sstep(0.28, 0.52, n2)*(0.4 + 0.6*outer);
+  sig += (n3 - 0.25)*0.16*Math.min(1, cl*2)*(0.40 + 0.60*cluster);
+  sig = sstep(0.10, 0.50, sig)*0.90;
+  const tex = (n2 - 0.25)*1.15 + (n3 - 0.25)*0.75;
+  sig = sig*(1 + 0.42*tex);
+  /* 外缘柔和淡出，避免主地图贴图出现硬圆形切边 */
+  sig *= 1 - 0.85*sstep(R34*1.05, R34*1.55, r);
+  return clamp(sig, 0, 0.96);
 }
 function satCloudSignal(r, ang, g, cl){
   if(!(cl > 0.015)) return 0;
