@@ -25483,8 +25483,8 @@ function satPlateRadius(g){
      旧 0.44*R34 只有两成出头，看起来是「小黄芯套一圈大红环」。
      按环流尺寸放大到 ~0.72*R34（VCDG/ECDG 更宽），外围仍有
      红→绿→蓝环带与灰白卷云羽的余地。 */
-  const base = [0, 0.72*R, 0.80*R, 0.88*R][bg] || 0.72*R;
-  return clamp(base, 180, 720)*(0.90 + 0.16*clamp((v - 120)/60, 0, 1));
+  const base = [0, 0.45*R, 0.50*R, 0.55*R][bg] || 0.45*R;
+  return clamp(base, 120, 420)*(0.90 + 0.16*clamp((v - 120)/60, 0, 1));
 }
 function convBurstOf(snap, g){
   const basin = (typeof basinOf==="function") ? basinOf(snap.lon, snap.lat) : "";
@@ -25504,7 +25504,7 @@ function convBurstOf(snap, g){
      海燕 170 kt / 8 km 针眼；Nangka 159 kt / 10 km 针眼同属此级。 */
   const goldForce = gold > 0.55
       || (wind >= 148 && eyeQ > 0.55 && org > 0.30 && (g.ercK||0) < 0.30);
-  const goldGrade = goldForce || (wind>120 && eyeQ>0.55 && bh>0.72);
+  const goldGrade = goldForce || (wind>=150 && eyeQ>0.55 && org>0.30 && bh>0.72);
   /* VCDG+OW：雷伊型（强度不高也爆极限）、极强台、或完美唱片继续上冲 */
   const raiLike = (bh > 0.97) && (wind > 80);
   const vcdg = raiLike || (wind>165 && bh>0.55) || (gold>0.80 && bh>0.40);
@@ -28619,7 +28619,9 @@ function drawPeakSatNRL(c, W, H, F, cx, cy, km1, g, snap, h, ercMode){
            不受 cl / sig / tumorK / gapK 影响，只由爆发档决定。
            盘上留 5%（VCDG/ECDG 20%）透出底下 OW 白色过冲顶对流。
            ================================================================ */
-        if(prod === "sat" && BURST.grade >= 1){
+        /* 硬贴圆盘 + 鲜红圆环会像塑料唱片刻上去，已停用；
+           CDG 黄盘改由 satCloudSignal 的 disc 软场自然过渡 */
+        if(false && prod === "sat" && BURST.grade >= 1){
           let pm = sstep(PLATE_IN*0.70, PLATE_IN*1.30, r)
                  * (1 - sstep(PL*0.94, PL*1.10, r));
           /* 略降覆盖：让底下 OW 过冲顶与云顶纹理透出，盘面不再是死板纯色 */
