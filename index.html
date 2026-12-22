@@ -28289,9 +28289,13 @@ function satCloudSignal(r, ang, g, cl){
   const weakK = clamp((118 - (g.vmax || 0))/45, 0, 1);
   if(weakK > 0.02 && bgd === 0){
     const cellN = _fbm5n(tx*3.2 + 13.7, ty*3.2 - 5.3);
-    const cells = sstep(0.42, 0.64, cellN + 0.16*(n1 - 0.25));
+    /* _fbm5n 实际取值约 0~0.415（均值 0.23），阈值取 0.15~0.31 才切得出
+       彼此分离的对流泡；此前 0.42~0.64 高于整个值域，cell 恒为 0 →
+       51 kt 只剩一团纯灰云 */
+    const cv = cellN + 0.14*(n1 - 0.25);
+    const cells = sstep(0.15, 0.31, cv);
     sig = sig*(1 - 0.55*weakK)
-        + weakK*cl*cells*(0.34 + 0.50*sstep(0.52, 0.82, cellN));
+        + weakK*cells*(0.48 + 0.46*sstep(0.23, 0.39, cv))*(0.45 + 0.55*cl);
     sig = Math.min(sig, 0.94);
   }
   if(bgd >= 1 && r > satPlateRadius(g)*1.20){
@@ -28579,7 +28583,17 @@ function drawPeakSatNRL(c, W, H, F, cx, cy, km1, g, snap, h, ercMode){
       let R = clr[0]*k, G = clr[1]*k, B = clr[2]*k;
       if(r < Rlim){
         const ang = Math.atan2(dy, dx);
-        const cl = cloudField(r, ang, gDraw);
+        let cl = cloudField(r, ang, gDraw);
+        /* 发展前期 / 热带风暴：卫星上是大片灰白云盾罩住中心，而不是
+           一个小云团。cloudField 的弱系统包络太紧，这里仅在卫星光栅
+           补一层 [R34×0.55–1.35] 的宽云盾（不超过 R34×1.35，不盖满图） */
+        const wsh = clamp((118 - (gDraw.vmax || 0))/45, 0, 1);
+        if(wsh > 0.02 && r < gDraw.R34*1.4){
+          const sn2 = _fbm5n(dx/(gDraw.R34*0.17) + seed*0.7, dy/(gDraw.R34*0.17) - seed*0.4);
+          const shield = (1 - sstep(gDraw.R34*0.55, gDraw.R34*1.35, r))
+                       * clamp(0.42 + 0.55*sn2, 0, 1);
+          cl = Math.max(cl, shield*0.34*wsh);
+        }
         if(cl > 0.015){
           const sig = satCloudSignal(r, ang, gDraw, cl);
           if(sig > 0.012){
