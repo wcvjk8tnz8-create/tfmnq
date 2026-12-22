@@ -19980,7 +19980,9 @@ function liveCloudTex(s, R){
   if(hit && hit.key === key) return hit.cv;
   if(_liveCloudFrame === uiTick) return (hit ? hit.cv : null);   // 每帧最多重建一张
   _liveCloudFrame = uiTick;
-  const S = Math.min(224, Math.max(112, Math.round(R*2/16)*16));
+  /* 分辨率与云系尺寸挂钩：224px 放大到屏幕会糊掉风眼 / CDO 环，
+       与巅峰云图 900px 观感对不上，提到 384 兼顾手机性能 */
+  const S = Math.min(384, Math.max(160, Math.round(R*2.4/16)*16));
   let g;
   try{
     const snapL = {r34: r34, rmw: rmw, eye: eye, lat: s.lat, lon: s.lon,
@@ -20002,7 +20004,9 @@ function liveCloudTex(s, R){
     const BL = convBurstOf(snapL, g);
     g.burstK = BL.k; g.burstGrade = BL.grade; g.eyeFillK = BL.eyeFillK;
   }catch(e){ return (hit ? hit.cv : null); }
-  const RMAX = Math.max(g.R34*1.55, 60);
+  /* 与 drawStorms 里 R = s.cloudR() = R34*1.45 同一半径口径，
+     否则贴图内容会被放大 ~7%，和云系几何对不齐 */
+  const RMAX = Math.max(g.R34*1.45, 60);
   const cv = document.createElement("canvas"); cv.width = cv.height = S;
   const c2 = cv.getContext("2d"); if(!c2) return (hit ? hit.cv : null);
   const id = c2.createImageData(S, S), d = id.data;
@@ -20019,7 +20023,7 @@ function liveCloudTex(s, R){
       /* 模拟云图：与巅峰云图共用同一套 satCloudSignal（含爆发/散点对流），
          只在外缘做柔和淡出，避免主地图贴图出现硬圆边 */
       let sig = satCloudSignal(r, ang, g, cl);
-      sig *= 1 - 0.80*sstep(RMAX*0.78, RMAX*0.99, r);
+      sig *= 1 - 0.70*sstep(RMAX*0.86, RMAX*0.99, r);
       if(!(sig > 0.012)) continue;
       const q = satBWRGB(sig, kt);
       const al = Math.round(255*sstep(0.012, 0.20, sig));
