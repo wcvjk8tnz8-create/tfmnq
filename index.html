@@ -28365,9 +28365,9 @@ function satCloudSignal(r, ang, g, cl){
      ================================================================ */
   const asymN = _fbm5n(ux/(R34*0.45) + seed*1.9, uy/(R34*0.45) - seed*0.8);
   /* 温和的不对称与絮状纹理：只做明暗起伏，不把云盾削成破洞 */
-  sig *= clamp(0.80 + 0.46*(asymN - 0.23), 0.62, 1.10);
+  sig *= clamp(0.92 + 0.24*(asymN - 0.23), 0.78, 1.07);
   const texN = _fbm5n(ux/(R34*0.10) - 4.1, uy/(R34*0.10) + 7.7);
-  sig *= 0.84 + 0.36*texN;
+  sig *= 0.94 + 0.16*texN;
   if(eye > 0){
     const ne  = _fbm5n(ux/(Math.max(eye,5)*1.6) + seed*2.3, uy/(Math.max(eye,5)*1.6) - seed);
     const wisp = (1 - sstep(eye*0.45, eye*1.9, r)) * sstep(0.20, 0.38, ne) * 0.36 * cl;
@@ -28534,7 +28534,7 @@ function satPalBar(v, pal){
 }
 function satPalClear(pal){
   if(pal === "nrl") return nrlColor(28);
-  if(pal === "bd")  return bdColor(28);
+  if(pal === "bd")  return [52,52,52];   /* BD 晴空 / 暖海面：深灰底，避免整幅发白 */
   return [24,24,24];
 }
 /* 巅峰云图：NRL 增强红外卫星图（晴空灰底 + 云顶亮温着色 + 暖边白） */
