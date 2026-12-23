@@ -28681,6 +28681,11 @@ function drawPeakSatNRL(c, W, H, F, cx, cy, km1, g, snap, h, ercMode){
                  正是「雨带不会是黄色」要避免的。 */
               const TT = satNRLTemp(sig, wind, cold, BURST.k, BURST.grade);
               q = (BURST.grade >= 2 && sig > 0.945) ? [255,255,255] : nrlColor(TT);
+            }else if(prod === "sat" && pal === "bd"){
+              /* BD 的灰阶直接用德沃夏克判读同源的 tbbAt 温度场：
+                 否则画面用 satNRLTemp、判读用 tbbAt，会出现截图那种
+                 「判读说 CDG+DG、图上却没有 DG 环」的自相矛盾 */
+              q = bdColor(tbbAt(r, ang, gDraw));
             }else{
               q = (prod === "sat")
                 ? satPalRGB(sig, wind, pal, cold, BURST.k, BURST.grade)
