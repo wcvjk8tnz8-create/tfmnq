@@ -25926,8 +25926,11 @@ function tbbAt(r, ang, g){
   if(bGr >= 1){
     const PR = satPlateRadius(g);
     const rrB = r / dirScaleG(ang, g);
-    const inB = (g.eye > 0) ? Math.max(g.eye*1.20, 4) : Math.max(g.rmw*0.35, 6);
-    const plateB = sstep(inB*0.70, inB*1.30, rrB)
+    /* 盘的内缘必须从眼缘（不是眼外 1.2 圈）就达到 CDG：
+       此前 sstep(0.84, 1.56·eye) 让眼壁最冷的一圈没被抬到 CDG，
+       BD 上就成了「风眼周围一圈白 OW/W，外面反而大片 CDG」的倒挂。*/
+    const inB = (g.eye > 0) ? Math.max(g.eye*0.72, 3) : Math.max(g.rmw*0.25, 4);
+    const plateB = sstep(inB*0.95, inB*1.18, rrB)
                  * (1 - sstep(PR*0.94, PR*1.06, rrB));
     /* LUT 反解：CDG ≤−84℃ 需 ≥0.864；给到 −89℃（0.925）让整圈都进 CDG，
        VCDG+OW → −92℃，ECDG+DG → −95℃（LUT 最冷端） */
