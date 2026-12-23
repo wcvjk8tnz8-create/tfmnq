@@ -28390,7 +28390,10 @@ function satNRLTemp(sig, wind, cold, burst, grade){
   const deck  = -55 - 16.5*ramp01(100,145,wind) - 5.8*ramp01(145,160,wind)
               - 4.5*ramp01(160,175,wind) - 4*ramp01(175,215,wind)
               - 11*cd - 24*bk*boost;
-  let T = 28 - 100*sig - broad*sstep(0, 0.72, sig)
+  /* NRL 增强覆盖：把云顶亮温整体压冷一档，让外围普通云带
+     （sig≈0.35–0.45）也进入 −32℃ 以下的青蓝/绿阶，而不是留白灰。
+     内核对流仍由 deck 与 −86℃ 地板控制，不会被单这一项染过。 */
+  let T = 18 - 122*sig - broad*sstep(0, 0.72, sig)
           - 7*cd*sstep(0.55, 0.88, sig) - 15*bk*boost*sstep(0.35, 0.78, sig);
   if(bg === 0 && sig > 0.93) T -= 9*(sig - 0.93)/0.07;   /* 零星过冲对流塔 */
   /* deck 下压只给最极冷的对流核：此前 sstep(0.60,0.87) 让所有 sig>0.87
