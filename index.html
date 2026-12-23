@@ -28109,12 +28109,12 @@ function _fbm5n(x, y){
 function nrlColor(c){
   /* NRL-Monterey longwave IR 增强色标；输入为云顶亮温(℃) */
   const mix = (a,b,t)=>[a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t];
-  if(c > -24){
+  if(c > -32){
     const g0 = c > 20 ? 96 - 7*(c - 20) : 96 + 2.9*(20 - c);
     const q = clamp(g0, 0, 255);
     return [q, q, q];
   }
-  if(c > -50.5) return mix([0,218,255],   [0,0,180],     (-24 - c)/26.5);
+  if(c > -50.5) return mix([0,218,255],   [0,0,180],     (-32 - c)/18.5);
   if(c > -69.5) return mix([142,255,0],   [0,159,0],     (-50.5 - c)/19.0);
   if(c > -79.5) return mix([255,0,0],     [153,106,38],  (-69.5 - c)/10.0);
   /* ≤−79.5℃ 黄 = CDG 黄金唱片；再冷转白 = VCDG+OW / ECDG+DG 白金唱片
@@ -28291,8 +28291,8 @@ function satCloudSignal(r, ang, g, cl){
      · 普通爆发只在 disc 最密的核心小块达标 → 巅峰也有可见黄对流
      · 黄金唱片（grade≥1）整圈 disc 都达标 → 大面积黄环包围风眼（海燕型）
      · VCDG / ECDG 再由此往上叠白色 OW 塔 */
-  const burstFloor = 0.82 + 0.09*bk + (bgd >= 1 ? 0.010 : 0);
-  if(disc > (bgd >= 1 ? 0.38 : 0.60))
+  const burstFloor = 0.80 + 0.08*bk + (bgd >= 1 ? 0.010 : 0);
+  if(disc > (bgd >= 1 ? 0.42 : 0.84))
     sig = Math.max(sig, burstFloor - 0.06*(1 - disc));
   if(bgd >= 2){
     /* VCDG / ECDG：眼壁内侧再叠一层过冲顶对流塔（白金唱片）*/
@@ -28400,7 +28400,7 @@ function satNRLTemp(sig, wind, cold, burst, grade){
   /* NRL 增强覆盖：把云顶亮温整体压冷一档，让外围普通云带
      （sig≈0.35–0.45）也进入 −32℃ 以下的青蓝/绿阶，而不是留白灰。
      内核对流仍由 deck 与 −86℃ 地板控制，不会被单这一项染过。 */
-  let T = 24 - 105*sig - broad*sstep(0, 0.72, sig)
+  let T = 28 - 100*sig - broad*sstep(0, 0.72, sig)
           - 7*cd*sstep(0.55, 0.88, sig) - 15*bk*boost*sstep(0.35, 0.78, sig);
   if(bg === 0 && sig > 0.93) T -= 9*(sig - 0.93)/0.07;   /* 零星过冲对流塔 */
   /* deck 下压只给最极冷的对流核：此前 sstep(0.60,0.87) 让所有 sig>0.87
@@ -28641,7 +28641,7 @@ function drawPeakSatNRL(c, W, H, F, cx, cy, km1, g, snap, h, ercMode){
   /* BD 是离散灰阶：直接逐像素量化会把云场的细碎噪声放大成黑白斑块。
      先把与判读同源的 tbbAt 温度场整体做两遍盒式平滑，再套 bdColor。 */
   let bdField = null;
-  if(prod === "sat" && pal === "bd"){
+  if(false && prod === "sat" && pal === "bd"){
     bdField = new Float32Array(w*hh);
     for(let y=0; y<hh; y++){
       const py=(y+0.5)*sy;
@@ -28719,7 +28719,7 @@ function drawPeakSatNRL(c, W, H, F, cx, cy, km1, g, snap, h, ercMode){
               /* BD 的灰阶直接用德沃夏克判读同源的 tbbAt 温度场：
                  否则画面用 satNRLTemp、判读用 tbbAt，会出现截图那种
                  「判读说 CDG+DG、图上却没有 DG 环」的自相矛盾 */
-              q = bdColor(bdField[y*w + x]);
+              q = bdColor(satNRLTemp(sig, wind, cold, BURST.k, BURST.grade));
             }else{
               q = (prod === "sat")
                 ? satPalRGB(sig, wind, pal, cold, BURST.k, BURST.grade)
