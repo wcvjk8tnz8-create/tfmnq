@@ -28380,6 +28380,157 @@ function satCloudSignal(r, ang, g, cl){
   sig = Math.max(sig, Math.min(0.30, cl*0.50));
   return clamp(sig, 0, 0.96);
 }
+/* ==================================================================
+   真实卫星云顶亮温场 satTField（参考 Haiyan 2013-11-07 1430Z IR-BD 实拍）
+   ==================================================================
+   旧管线（cloudField 包络 × satCloudSignal 噪声 → sig → satNRLTemp）
+   的问题：云盾是一团渐变糊、雨带是涂抹状、没有云顶纹理，
+   像水彩画而不像卫星图。实拍（Himawari-8 B13 / Dvorak BD）：
+   · CDO：边缘锐利的冷云盾，内部相对均匀（花椰菜状细纹理）
+   · 眼：小而圆的暖洞，眼壁是一圈更冷的窄环
+   · 螺旋雨带：细长拖尾弧带，带间是暖海面（晴空）
+   · 对流塔：雨带内嵌的极冷小团（比周围带更冷 5～15℃）
+   · 外围：暖灰卷云羽 → 晴空
+   做法：先算「冷度」C（0=暖海面，1=极冷云顶），再用分段表换成
+   亮温 ℃。所有通道（IR-BW / NRL / BD / IR / OTT / RAMMB）共用这一份
+   亮温，只换色标 —— 同一枚台风在任何色标下形态完全一致。
+   ================================================================== */
+var SAT_REAL_ON = true;       /* 关掉回到旧的 sig → satNRLTemp 管线 */
+var SAT_C2T_KEYS = [0, 0.08, 0.16, 0.26, 0.34, 0.45, 0.55, 0.62, 0.68, 0.78, 0.86, 0.93, 1.00];
+var SAT_C2T_VALS = [28,  12,   -8,  -28,  -41,  -53,  -63,  -69,  -75,  -80,  -85,  -89,  -93];
+function satCold2T(C){
+  if(!(C > 0)) return 28;
+  if(C >= 1) return -93;
+  let i = 1;
+  while(i < 12 && C > SAT_C2T_KEYS[i]) i++;
+  const t = (C - SAT_C2T_KEYS[i-1])/(SAT_C2T_KEYS[i] - SAT_C2T_KEYS[i-1]);
+  return SAT_C2T_VALS[i-1] + (SAT_C2T_VALS[i] - SAT_C2T_VALS[i-1])*t;
+}
+function satBWT(T){ return satBWColorT(T); }
+function stProdLUTT(mode, T){
+  switch(mode){
+    case "ir":      return irColorRGB(T);
+    case "irbd":
+    case "irbdl":   return irGrayRGB(T);
+    case "irott":   return irOttRGB(T);
+    case "irrammb": return irRammbRGB(T);
+    default:        return satBWColorT(T);
+  }
+}
+function satTField(r, ang, g, cl, seed){
+  const v    = g.vmax || 60;
+  const rmw  = Math.max(g.rmw || 25, 8);
+  const R34  = Math.max(g.R34 || 120, 60);
+  const eye  = g.eye || 0;
+  const sn   = g.sn || 1;
+  const mat  = clamp((v - 36)/100, 0, 1);          /* 成熟度（36→136 kt） */
+  const bk   = clamp(g.burstK === undefined ? 0 : g.burstK, 0, 1);
+  const bgd  = g.burstGrade === undefined ? 0 : g.burstGrade;
+  const wrap = clamp(g.wrapK === undefined ? 1 : g.wrapK, 0.72, 1.65);
+  const ux = Math.cos(ang)*r, uy = Math.sin(ang)*r;
+  /* 三个尺度噪声：大（曲率/不对称）· 中（云团）· 细（云顶塔） */
+  const f1 = 1.05/R34, f2 = 3.6/R34, f3 = 11.0/R34;
+  const w1 = _fbm5n(ux*f1 + seed*1.7, uy*f1 - seed*0.6) - 0.25;
+  const w2 = _fbm5n(ux*f2 - seed*0.9, uy*f2 + seed*1.4) - 0.25;
+  const w3 = _fbm5n(ux*f3 + seed*2.3, uy*f3 - seed*1.1) - 0.25;
+  /* 云顶塔（花椰菜）：脊状细纹理 */
+  const bump = Math.pow(clamp(1 - Math.abs(w3)/0.085, 0, 1), 1.6);
+  /* 风切变不对称：下切侧外扩（与 cloudField 同源，仅作用于云系尺度） */
+  const rs = r / dirScaleG(ang, g);
+  const rs0 = Math.max(rs, 1);
+  let C = 0;
+
+  /* ---------- 1. 中心冷云盾 CDO：边缘锐利、内部均匀 ---------- */
+  const cdoR = rmw*(1.55 + 2.50*mat)
+             * (0.86 + 0.26*clamp(R34/420, 0, 1.35))
+             * (1 + 0.30*w1 + 0.12*w2);
+  const cdoM = 1 - sstep(cdoR*0.93, cdoR*1.06, rs);
+  if(cdoM > 0.002){
+    const core = (0.44 + 0.30*mat + 0.12*bk)
+               * (0.92 + 0.9*(w1 + 0.45*w2))        /* 厚薄不均 */
+               + 0.030*bump;
+    const inR = 1 - 0.12*sstep(cdoR*0.45, cdoR, rs);  /* 内核略冷、外缘略暖 */
+    C = Math.max(C, cdoM*clamp(core*inR, 0, 1.2));
+  }
+
+  /* ---------- 2. 螺旋雨带：拖尾弧带，带间透出暖海面 ---------- */
+  const la = Math.log(Math.max(rs0/rmw, 0.45));
+  const th = ang*sn - 2.5*wrap*la + 0.18*(g.rot||0)*sn + 2.0*w1 + 1.0*w2;
+  const arm1 = 0.5 + 0.5*Math.sin(2.0*th + 0.8);
+  const arm2 = 0.5 + 0.5*Math.sin(3.4*th + 2.2 + 0.5*w1*6);
+  const b1 = sstep(0.56, 0.92, arm1 + 1.7*w2 + 1.3*w3);
+  const b2 = 0.72*sstep(0.68, 0.95, arm2 + 1.5*w2);
+  const band = Math.max(b1, b2);
+  const benv = sstep(cdoR*0.85, cdoR*1.30, rs)*(1 - sstep(R34*1.05, R34*1.65, rs));
+  if(benv > 0.01){
+    /* 雨带间薄云（灰）：真实台风在雨带之间也有大范围薄卷云 */
+    const thinN = 0.5 + 4.0*w2 + 2.0*w1;
+    const thin = benv*(0.06 + 0.13*sstep(0.10, 0.34, thinN) + 0.08*bump);
+    if(thin > C) C = thin;
+    if(band > 0.004){
+      const bandC = (0.24 + 0.26*mat + 0.08*bk)*(1 + 1.3*w1) + 0.10*bump;
+      C = Math.max(C, benv*band*clamp(bandC, 0, 1));
+    }
+  }
+
+  /* ---------- 3. 雨带内嵌对流塔 / 外围散乱对流团 ---------- */
+  const cN = _fbm5n(ux*f2*0.95 + 13.7 - seed, uy*f2*0.95 - 5.3 + seed) - 0.25;
+  const cellEnv = sstep(cdoR*0.60, cdoR*1.15, rs)*(1 - sstep(R34*1.20, R34*1.70, rs));
+  if(cellEnv > 0.01){
+    const clus = sstep(0.052, 0.100, cN + 0.5*w3 + 0.35*w1);
+    if(clus > 0.004){
+      const cCell = (0.24 + 0.26*mat + 0.05*bk) + 0.08*bump
+                  + 0.07*(band > 0.2 ? 1 : 0.4);
+      C = Math.max(C, cellEnv*clus*clamp(cCell, 0, 1.05));
+    }
+  }
+
+  /* ---------- 4. 薄卷云羽（来自 cloudField 包络，暖灰、半透明） ---------- */
+  if(cl > 0.015){
+    const cCir = cl*(0.15 + 0.15*cl)*(0.85 + 2.0*w2) + 0.05*bump*cl;
+    if(cCir > C) C = cCir;
+  }
+
+  /* ---------- 5. 对流爆发档：CDG 黄金唱片 / VCDG+OW / ECDG+DG ---------- */
+  if(bgd >= 1){
+    const PL = satPlateRadius(g)*(1 + 0.10*w1);
+    const pm = 1 - sstep(PL*0.94, PL*1.06, r);
+    if(pm > 0.004){
+      const pC = [0, 0.88, 0.92, 0.94][bgd] + 0.03*bump - 0.02 + 0.10*w1;
+      C = Math.max(C, pm*clamp(pC, 0, 1));
+    }
+    if(bgd >= 2){
+      /* 过冲顶白塔：盘内局部爆到 ≤−90℃（雷伊 VCDG+OW / Heta ECDG+DG） */
+      const owN = _fbm5n(ux*f2*1.3 + 31.7, uy*f2*1.3 - 17.3) - 0.25;
+      const owM = sstep(0.025, 0.075, owN)*(1 - sstep(PL*0.62, PL*0.95, r));
+      if(owM > 0.004) C = Math.max(C, owM*(0.955 + 0.035*bump));
+    }
+  }
+
+  /* ---------- 6. 整体门控：cloudField 包络之外是晴空 ---------- */
+  if(C > 0.002) C *= sstep(0.015, 0.22, cl);
+
+  /* ---------- 7. 眼：最后压洞（暖海面/低云），保证不被薄云盖住 ---------- */
+  if(eye > 0){
+    const eq   = clamp((g.eyeQ === undefined ? 1 : g.eyeQ)
+                      *(g.eyeVis === undefined ? 1 : g.eyeVis), 0, 1);
+    const dph  = clamp(g.eyeDepth === undefined ? 0 : g.eyeDepth, 0, 1);
+    const eFill = (g.eyeFillK === undefined ? 0 : g.eyeFillK);
+    const clar = clamp(0.55*eq + 0.90*dph, 0, 1)*(1 - 0.55*eFill);
+    if(clar > 0.02){
+      const eR = eye*(1 + 0.12*w2);
+      /* 眼壁：洞外一圈更冷的窄环（云墙最高最冷） */
+      const ring = clar*sstep(eR*1.05, eR*1.28, r)*(1 - sstep(eR*1.5, eR*2.2, r));
+      C += ring*(0.05 + 0.05*mat + 0.03*bump);
+      /* 眼腔：暖低云 / 海面（清晰眼才打洞，烂眼照旧被云填塞） */
+      const hole = clar*(1 - sstep(eR*0.92, eR*1.10, r));
+      C += (0.02 - C)*hole;
+    }
+  }
+
+  return satCold2T(clamp(C, 0, 1));
+}
+
 function satNRLTemp(sig, wind, cold, burst, grade){
   const ramp01 = (a,b,x)=>clamp((x-a)/(b-a), 0, 1);
   const broad = 4 + 6*ramp01(45, 175, wind);
@@ -28695,54 +28846,73 @@ function drawPeakSatNRL(c, W, H, F, cx, cy, km1, g, snap, h, ercMode){
           cl = Math.max(cl, shield*0.42*wsh);
         }
         if(cl > 0.015){
-          const sig = satCloudSignal(r, ang, gDraw, cl);
-          if(sig > 0.012){
-            /* ================================================================
-               黄阶禁区：唱片盘内大面积黄，盘外雨带绝不黄
-               ================================================================
-               「比较大面积黄色」= 核心 CDO 那枚正圆黄金唱片（直径约 200 km），
-               不是整个视场、更不是螺旋雨带都 ≤−80℃。
-               grade≥1 时，红环外缘（PL*1.34）之外把亮温钳在 −79.4℃：
-               · 雨带最冷只能是红阶，保留绿 / 蓝 / 灰白层次
-               · 绕过 satPalRGB 里 grade≥2 的 OW 白塔特判（那也只该在盘内）
-               · 盘内不受影响，仍由下面按半径叠色铺满黄盘
-               ================================================================ */
-            const outsidePlate = (BURST.grade >= 1 && r > PL*1.20);
-            let q;
-            if(prod === "sat" && pal === "nrl" && outsidePlate){
-              /* sig 已由 satCloudSignal 的径向 cap 限制（最冷约 −78℃），
-                 直接取色即可。设 −79.5 地板会让盘外落到 [255,255,0] 纯黄边，
-                 正是「雨带不会是黄色」要避免的。 */
-              const TT = satNRLTemp(sig, wind, cold, BURST.k, BURST.grade);
-              q = (BURST.grade >= 2 && sig > 0.945) ? [255,255,255] : nrlColor(TT);
-            }else if(prod === "sat" && pal === "bd"){
-              /* BD 的灰阶直接用德沃夏克判读同源的 tbbAt 温度场：
-                 否则画面用 satNRLTemp、判读用 tbbAt，会出现截图那种
-                 「判读说 CDG+DG、图上却没有 DG 环」的自相矛盾 */
-              q = bdColor(satNRLTemp(sig, wind, cold, BURST.k, BURST.grade));
-            }else{
-              q = (prod === "sat")
-                ? satPalRGB(sig, wind, pal, cold, BURST.k, BURST.grade)
-                : stProdLUT(prod, sig, wind, cold, false);
-              /* 其它增强红外产品：盘外同样不允许最冷色阶（黄 / 白 / 极冷青紫），
-                 雨带停在各自色标的中冷段，与巅峰云图口径一致 */
-              if(prod !== "sat" && outsidePlate && sig > 0.88)
-                q = stProdLUT(prod, 0.88, wind, cold, false);
+          if(SAT_REAL_ON && prod !== "vis"){
+            /* ---- 新管线：真实云顶亮温场 → 各通道色标（2026-12 重写）---- */
+            const TT = satTField(r, ang, gDraw, cl, seed);
+            if(TT < 20){
+              let q;
+              if(prod === "sat"){
+                if(pal === "nrl")      q = nrlColor(TT);
+                else if(pal === "bd")  q = bdColor(TT);
+                else                   q = satBWT(TT);
+              }else{
+                q = stProdLUTT(prod, TT);
+              }
+              const a = 1 - sstep(-16, 20, TT);   /* 薄云边缘半透出晴空底色 */
+              R = R + (q[0] - R)*a; G = G + (q[1] - G)*a; B = B + (q[2] - B)*a;
             }
-            /* ================================================================
-               最外层灰白卷云羽（图 315 外围那圈毛玻璃状卷云罩）
-               ================================================================
-               NRL 暖段本来就是灰阶，但 a=sstep(0.012,0.20,sig) 会把低 sig
-               半透回暗底，羽就发灰发暗。只在薄云区抬成灰白，厚云保持彩色，
-               暗底晴空完全不受影响。只作用于巅峰云图 NRL 档。
-               ================================================================ */
-            if(prod === "sat" && pal === "nrl" && sig < 0.38){
-              const vv = 92 + 150*clamp(cl*0.85 + sig*0.15, 0, 1);
-              const ff = 0.72*(1 - sstep(0.16, 0.38, sig));
-              q = [q[0]+(vv-q[0])*ff, q[1]+(vv-q[1])*ff, q[2]+(vv-q[2])*ff];
+          }else{
+          if(cl > 0.015){
+            const sig = satCloudSignal(r, ang, gDraw, cl);
+            if(sig > 0.012){
+              /* ================================================================
+                 黄阶禁区：唱片盘内大面积黄，盘外雨带绝不黄
+                 ================================================================
+                 「比较大面积黄色」= 核心 CDO 那枚正圆黄金唱片（直径约 200 km），
+                 不是整个视场、更不是螺旋雨带都 ≤−80℃。
+                 grade≥1 时，红环外缘（PL*1.34）之外把亮温钳在 −79.4℃：
+                 · 雨带最冷只能是红阶，保留绿 / 蓝 / 灰白层次
+                 · 绕过 satPalRGB 里 grade≥2 的 OW 白塔特判（那也只该在盘内）
+                 · 盘内不受影响，仍由下面按半径叠色铺满黄盘
+                 ================================================================ */
+              const outsidePlate = (BURST.grade >= 1 && r > PL*1.20);
+              let q;
+              if(prod === "sat" && pal === "nrl" && outsidePlate){
+                /* sig 已由 satCloudSignal 的径向 cap 限制（最冷约 −78℃），
+                   直接取色即可。设 −79.5 地板会让盘外落到 [255,255,0] 纯黄边，
+                   正是「雨带不会是黄色」要避免的。 */
+                const TT = satNRLTemp(sig, wind, cold, BURST.k, BURST.grade);
+                q = (BURST.grade >= 2 && sig > 0.945) ? [255,255,255] : nrlColor(TT);
+              }else if(prod === "sat" && pal === "bd"){
+                /* BD 的灰阶直接用德沃夏克判读同源的 tbbAt 温度场：
+                   否则画面用 satNRLTemp、判读用 tbbAt，会出现截图那种
+                   「判读说 CDG+DG、图上却没有 DG 环」的自相矛盾 */
+                q = bdColor(satNRLTemp(sig, wind, cold, BURST.k, BURST.grade));
+              }else{
+                q = (prod === "sat")
+                  ? satPalRGB(sig, wind, pal, cold, BURST.k, BURST.grade)
+                  : stProdLUT(prod, sig, wind, cold, false);
+                /* 其它增强红外产品：盘外同样不允许最冷色阶（黄 / 白 / 极冷青紫），
+                   雨带停在各自色标的中冷段，与巅峰云图口径一致 */
+                if(prod !== "sat" && outsidePlate && sig > 0.88)
+                  q = stProdLUT(prod, 0.88, wind, cold, false);
+              }
+              /* ================================================================
+                 最外层灰白卷云羽（图 315 外围那圈毛玻璃状卷云罩）
+                 ================================================================
+                 NRL 暖段本来就是灰阶，但 a=sstep(0.012,0.20,sig) 会把低 sig
+                 半透回暗底，羽就发灰发暗。只在薄云区抬成灰白，厚云保持彩色，
+                 暗底晴空完全不受影响。只作用于巅峰云图 NRL 档。
+                 ================================================================ */
+              if(prod === "sat" && pal === "nrl" && sig < 0.38){
+                const vv = 92 + 150*clamp(cl*0.85 + sig*0.15, 0, 1);
+                const ff = 0.72*(1 - sstep(0.16, 0.38, sig));
+                q = [q[0]+(vv-q[0])*ff, q[1]+(vv-q[1])*ff, q[2]+(vv-q[2])*ff];
+              }
+              const a = sstep(0.012, 0.20, sig);     // 薄云边缘半透出晴空底色
+              R = R + (q[0] - R)*a; G = G + (q[1] - G)*a; B = B + (q[2] - B)*a;
             }
-            const a = sstep(0.012, 0.20, sig);     // 薄云边缘半透出晴空底色
-            R = R + (q[0] - R)*a; G = G + (q[1] - G)*a; B = B + (q[2] - B)*a;
+          }
           }
         }
         /* ================================================================
