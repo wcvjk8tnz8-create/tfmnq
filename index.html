@@ -28635,6 +28635,37 @@ function drawPeakSatNRL(c, W, H, F, cx, cy, km1, g, snap, h, ercMode){
       : [186, 52, 28];
   const ringCol = pal==="nrl" ? [255,0,0]
                 : (pal==="bd" ? bdColor(-75) : [250,250,250]);
+  /* BD 是离散灰阶：直接逐像素量化会把云场的细碎噪声放大成黑白斑块。
+     先把与判读同源的 tbbAt 温度场整体做两遍盒式平滑，再套 bdColor。 */
+  let bdField = null;
+  if(prod === "sat" && pal === "bd"){
+    bdField = new Float32Array(w*hh);
+    for(let y=0; y<hh; y++){
+      const py=(y+0.5)*sy;
+      for(let x=0; x<w; x++){
+        const px=(x+0.5)*sx;
+        bdField[y*w+x] = tbbAt(Math.hypot((px-cx)/km1,(py-cy)/km1),
+                               Math.atan2((py-cy)/km1,(px-cx)/km1), gDraw);
+      }
+    }
+    const tmpB = new Float32Array(w*hh), BR = 3;
+    for(let pass=0; pass<2; pass++){
+      for(let y=0; y<hh; y++){
+        for(let x=0; x<w; x++){
+          let sm=0, n=0;
+          for(let d=-BR; d<=BR; d++){ const xx=x+d; if(xx<0||xx>=w) continue; sm+=bdField[y*w+xx]; n++; }
+          tmpB[y*w+x]=sm/n;
+        }
+      }
+      for(let y=0; y<hh; y++){
+        for(let x=0; x<w; x++){
+          let sm=0, n=0;
+          for(let d=-BR; d<=BR; d++){ const yy=y+d; if(yy<0||yy>=hh) continue; sm+=tmpB[yy*w+x]; n++; }
+          bdField[y*w+x]=sm/n;
+        }
+      }
+    }
+  }
   for(let y=0; y<hh; y++){
     const py = (y + 0.5)*sy;
     for(let x=0; x<w; x++){
@@ -28685,7 +28716,7 @@ function drawPeakSatNRL(c, W, H, F, cx, cy, km1, g, snap, h, ercMode){
               /* BD 的灰阶直接用德沃夏克判读同源的 tbbAt 温度场：
                  否则画面用 satNRLTemp、判读用 tbbAt，会出现截图那种
                  「判读说 CDG+DG、图上却没有 DG 环」的自相矛盾 */
-              q = bdColor(tbbAt(r, ang, gDraw));
+              q = bdColor(bdField[y*w + x]);
             }else{
               q = (prod === "sat")
                 ? satPalRGB(sig, wind, pal, cold, BURST.k, BURST.grade)
