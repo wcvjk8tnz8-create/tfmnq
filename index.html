@@ -25493,8 +25493,8 @@ function satPlateRadius(g){
      旧 0.44*R34 只有两成出头，看起来是「小黄芯套一圈大红环」。
      按环流尺寸放大到 ~0.72*R34（VCDG/ECDG 更宽），外围仍有
      红→绿→蓝环带与灰白卷云羽的余地。 */
-  const base = [0, 0.45*R, 0.50*R, 0.55*R][bg] || 0.45*R;
-  return clamp(base, 120, 420)*(0.90 + 0.16*clamp((v - 120)/60, 0, 1));
+  const base = [0, 0.33*R, 0.39*R, 0.45*R][bg] || 0.33*R;
+  return clamp(base, 90, 340)*(0.90 + 0.14*clamp((v - 120)/60, 0, 1));
 }
 function convBurstOf(snap, g){
   const basin = (typeof basinOf==="function") ? basinOf(snap.lon, snap.lat) : "";
@@ -28272,7 +28272,7 @@ function satCloudSignal(r, ang, g, cl){
      ================================================================== */
   if(bgd >= 1){
     const flat = disc*sstep(0.30, 0.72,bk);
-    sig = sig*(1 - 0.55*flat) + 0.90*flat;
+    sig = sig*(1 - 0.36*flat) + 0.86*flat;
     /* 红环在光栅器里按半径直接叠色（此处温度已被爆发冷却压到黄白地板，
        靠 sig 反推红阶不可靠）——见 drawPeakSatNRL 的 goldRing 段 */
     /* 主螺旋雨带：回到改前那版（纯 sin(2θ) 弯月 + 破碎黄/红对流团）。
@@ -28288,8 +28288,8 @@ function satCloudSignal(r, ang, g, cl){
      · 普通爆发只在 disc 最密的核心小块达标 → 巅峰也有可见黄对流
      · 黄金唱片（grade≥1）整圈 disc 都达标 → 大面积黄环包围风眼（海燕型）
      · VCDG / ECDG 再由此往上叠白色 OW 塔 */
-  const burstFloor = 0.84 + 0.09*bk + (bgd >= 1 ? 0.020 : 0);
-  if(disc > (bgd >= 1 ? 0.18 : 0.55))
+  const burstFloor = 0.82 + 0.09*bk + (bgd >= 1 ? 0.010 : 0);
+  if(disc > (bgd >= 1 ? 0.38 : 0.60))
     sig = Math.max(sig, burstFloor - 0.06*(1 - disc));
   if(bgd >= 2){
     /* VCDG / ECDG：眼壁内侧再叠一层过冲顶对流塔（白金唱片）*/
@@ -28362,9 +28362,10 @@ function satCloudSignal(r, ang, g, cl){
      中频纹理，并在眼区掺入少量噪声云丝，打破过于规整的对称结构。
      ================================================================ */
   const asymN = _fbm5n(ux/(R34*0.45) + seed*1.9, uy/(R34*0.45) - seed*0.8);
-  sig *= clamp(0.80 + 0.52*(asymN - 0.23), 0.55, 1.18);
+  /* 大多数区域云量偏薄，只在噪声峰值处堆出厚对流团 */
+  sig *= clamp(0.50 + 1.08*(asymN - 0.23), 0.34, 1.16);
   const texN = _fbm5n(ux/(R34*0.10) - 4.1, uy/(R34*0.10) + 7.7);
-  sig *= 0.87 + 0.44*texN;
+  sig *= 0.68 + 0.78*texN;
   if(eye > 0){
     const ne  = _fbm5n(ux/(Math.max(eye,5)*1.6) + seed*2.3, uy/(Math.max(eye,5)*1.6) - seed);
     const wisp = (1 - sstep(eye*0.45, eye*1.9, r)) * sstep(0.20, 0.38, ne) * 0.46 * cl;
