@@ -27035,12 +27035,30 @@ function cloudField(r, ang, g){
   const thJit = dis*2.6*_vnoise(Math.cos(ang)*3.1 + 5.5, Math.sin(ang)*3.1 + rel*0.55 - 2.2);
   /* 雨带缠身：缠绕系数随 wrapK 增大 → 旋臂绕得更密（Toraji 型） */
   const wrap = clamp(g.wrapK === undefined ? 1 : g.wrapK, 0.72, 1.60);
-  const th = ang*sn - Math.log(Math.max(rel, 0.35))*(2.55 - 1.05*dis)*wrap + thJit + rotP*sn;
+  /* ================================================================
+     雨带不规则化（2026-12-24）：真实雨带不是整齐的「镰刀弧」
+     ================================================================
+     纯对数螺旋 sin(2θ) 画出来是两条边缘光滑、宽度均匀的弯月，
+     像镰刀 / 风车；实拍上雨带被大尺度流场推拉成波浪形，
+     沿臂方向时宽时窄、时强时弱、会断开成短弧并分叉。
+     用「以 rmw 为单位的直角坐标」上的两层 fbm 噪声：
+     · wn1（尺度 ~2.4 rmw）：把螺旋相位整体推拉 → 臂弯曲、宽窄变化
+     · wn2（尺度 ~0.9 rmw）：中尺度扰动 → 边缘毛糙、局部断段
+     振幅同步被噪声调制（armAmp）→ 同一条臂上亮段 / 暗段交替。
+     注意：噪声必须在直角坐标上取（不能取 (ang,rel)），否则方位上
+     高频变化会切成等间距放射条纹（之前踩过的坑）。
+     ================================================================ */
+  const caS = Math.cos(ang)*rel, saS = Math.sin(ang)*rel;
+  const wn1 = _fbm(caS*0.42 + 3.7, saS*0.42 - 1.9) - 0.25;
+  const wn2 = _fbm(caS*1.15 - 6.3, saS*1.15 + 4.1) - 0.25;
+  const th = ang*sn - Math.log(Math.max(rel, 0.35))*(2.55 - 1.05*dis)*wrap + thJit + rotP*sn
+           + 8.0*wn1 + 4.0*wn2;
   /* 主旋臂（2 条）+ 次级旋臂（3 条）+ <b>臂间薄云底</b>。
      此前 band 在臂间恒为 0，外围只剩零星卷云 → 出现大片晴空缝。
      实测台风的雨带之间是<b>层积云与消散中的碎云</b>，不是干净晴空。 */
-  const arm1  = 0.5 + 0.5*Math.sin(th*2.0);
-  const arm2  = 0.5 + 0.5*Math.sin(th*3.0 - 1.1);
+  const armAmp = clamp(0.80 + 1.4*(3.0*wn1 + 1.9*wn2), 0.30, 1.25);
+  const arm1  = (0.5 + 0.5*Math.sin(th*2.0))*armAmp;
+  const arm2  = (0.5 + 0.5*Math.sin(th*3.0 - 1.1))*armAmp;
   /* 臂间云底<b>抬高</b>（0.32 → 0.42）：旋臂之间在实况上是
      <b>层积云与消散中的碎云</b>，不是干净晴空。底抬高后旋臂之间
      仍连成一片，云带观感是"宽厚"而非"一条条孤立的亮线"；
@@ -28220,9 +28238,12 @@ function satCloudSignal(r, ang, g, cl){
   const coreScale = 1 + 0.9*clamp(((g.vmax||0) - 90)/90, 0, 1);
   const innerK = 1 - sstep(rmw*2.6*coreScale, rmw*4.6*coreScale, r);
   const thB = ang*sn - Math.log(Math.max(rad, 0.30))*3.1 + (g.rot||0)*sn;
-  /* 雨带相位回到改前那版：不叠 fbm 扰动（扰动后反而切成等间距放射条纹，
-     用户指认的「工整」正是那版）。黄阶禁区等其它修正保留。 */
-  const band = 0.5 + 0.5*Math.sin(3.0*thB + 0.8*Math.sin(ang*2));
+  /* 雨带相位：叠加直角坐标噪声（尺度 R34*0.5 / R34*0.16），
+     让切出来的云量缝隙也变成波浪形、宽窄不一，不再像镰刀般规整。
+     （噪声取直角坐标，不能取 (ang,rel) —— 否则切成放射条纹） */
+  const bn1 = _fbm5n(ux/(R34*0.5) + 4.1, uy/(R34*0.5) - 2.3) - 0.25;
+  const bn2 = _fbm5n(ux/(R34*0.16) - 1.7, uy/(R34*0.16) + 2.9) - 0.25;
+  const band = 0.5 + 0.5*Math.sin(3.0*thB + 0.8*Math.sin(ang*2) + 4.0*bn1 + 2.4*bn2);
   const gapK = (1 - innerK)*(1 - sstep(0.26, 0.70, band));
   const akK  = clamp(g.ak === undefined ? 0 : g.ak, 0, 1);
   sig *= (1 - gapK*(0.55 + 0.27*akK)*(0.40 + 0.60*outer));
