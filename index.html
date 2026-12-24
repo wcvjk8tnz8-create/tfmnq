@@ -14184,6 +14184,8 @@ class Storm{
        卫星分析称「各象限均有紧密弯曲的雨带」「雨带越缠越紧地绕住中心」。
        再叠加 ±22% 个体差，使同类环流下也有松紧之分。 */
     this.wrapK = clamp(1.55 - 0.85*(this.sizeK - 0.92) + (rnd()-0.5)*0.50, 0.72, 1.65);
+    /* 侏儒化（极端缩环）状态：1 = 正常，<1 = 收缩中（见 step / updateRadii） */
+    this.miniK = 1; this.miniDone = false;
     /* 双中心结构（圆规型）：强度不高但环流庞大，两中心合并后外围雨带极广 */
     this.twinCenter = false;
     this.lossTotal = 0; this.deathsTotal = 0;   // 累计造成损失（亿美元）与受灾人数（用于除名判定）
@@ -14524,11 +14526,19 @@ class Storm{
        故 rmw 只取 <b>0.75+0.25·sr</b>（大环流仅 +16%）。
        标定：40/70/100/150/170 kt → 约 <b>53 / 47 / 40 / 29 / 25 km</b> */
     const rmwB = clamp(70 - 0.26*ktR + 6*Math.sin(this.seed) + (this.erc>0?18:0), 22, 140);
-    this.rmw = rmwB * (0.75 + 0.25*sr);
-    this.r34 = (60 + 1.85*ktR + rmwB*1.15) * sr;
+    /* ---- 侏儒化（极端缩环，小犬 Koinu 型）：miniK < 1 时整圈环流同步收缩 ----
+       · 半径下限 <b>25 km</b>（极其罕见；Koinu 南海段实测约 100 km ≈ miniK 0.4）
+       · rmw 只缩一半（0.50+0.50·miniK），内核保持高密度小眼壁 */
+    const miniP = (this.miniK === undefined ? 1 : clamp(this.miniK, 0.06, 1));
+    this.rmw = rmwB * (0.75 + 0.25*sr) * (0.50 + 0.50*miniP);
+    this.r34 = Math.max(25, (60 + 1.85*ktR + rmwB*1.15) * sr * miniP);
     /* 50 / 64 kt 风圈与 34 kt 的比例按实测：221.9 / 121.0 / 77.4 → 0.545 / 0.349 */
     this.r50 = this.v>=24.5 ? this.r34*0.545 : 0;
     this.r64 = this.v>=32.7 ? this.r34*0.349 : 0;
+    /* 环流档位名随 miniK 更新：极小 / 侏儒台风 */
+    this.sizeName = (this.miniK !== undefined && this.miniK < 0.78)
+      ? ((this.miniK < 0.45) ? "侏儒台风（极小环流）" : "极小环流")
+      : sizeNameOf(this.sizeK);
     /* ================================================================
        风眼（eyeR）：<b>不是每个气旋都有眼</b>
        ================================================================
@@ -14912,7 +14922,7 @@ class Storm{
     if(a <= 0) return 1;
     return 1 + a*Math.cos(ang + (this.shearDir||0));
   }
-  cloudR(){ return Math.max(this.r34*1.45, 130); }
+  cloudR(){ return Math.max(this.r34*1.45, 40); }
 
   /* ============ 阵风 ============
      阵风完全由「中心风速」决定：
@@ -16625,6 +16635,48 @@ class Storm{
       /* 长期陆上：摩擦与断热源持续磨损结构 */
       if(land && this.nature !== "XT" && this.nature !== "CV")
         this.structScar = clamp((this.structScar||0) + 0.0016*(dt||0), 0, 0.88);
+    }
+    /* ================================================================
+       侏儒化（极端缩环）：小犬 Koinu 2023 型 —— 南海 + 东北季风 + 高海温
+       ================================================================
+       参考 2023 小犬：10 月上旬掠过恒春半岛进入南海后，
+       · 中央山脉削掉它在西北太平洋长出的外围螺旋云带 → 外圈没了
+       · 东北季风干冷空气修剪北侧外围 → 只剩一个光秃秃的小圆盘
+       · 南海高海温把能量集中、重建极小而紧的内核（眼径一度 <30 km）
+       环流半径缩到 ~100 km；极端个例可缩到 ~25 km（非常罕见）。
+       实现：miniK 逐小时指数收缩，updateRadii 用它缩 r34/rmw/r50/r64。
+       ================================================================ */
+    if(this.miniK === undefined) this.miniK = 1;
+    if(this.miniK < 1){
+      const inSCS = (this.lon >= 104 && this.lon <= 122.5 && this.lat >= 4 && this.lat <= 24);
+      if(this.nature === "TROP" && inSCS && this.kt >= 40){
+        this.miniK = Math.max(0.06, this.miniK * Math.exp(-(dt||0)/26));
+      } else {
+        this.miniK = Math.min(1, this.miniK * Math.exp((dt||0)/40));
+      }
+      if(this.miniK < 0.58 && !this._miniNoted){
+        this._miniNoted = true;
+        logEvt("缩环 <b>"+shownName(this)+"</b> 陷入<b style='color:#ffd76a'>侏儒台风</b>状态："+
+          "中央山脉削去外围云带、东北季风干空气修剪 + 南海高海温把能量收进极小内核（环流半径缩到约 "+
+          Math.round(this.r34)+" km）　<span style='color:#7f9ab5'>参考 2023 小犬 Koinu：恒春→南海，"+
+          "环流 ~100 km、眼径一度 <30 km</span>", 3);
+      }
+      if(this.miniK < 0.25 && !this._miniExtNoted){
+        this._miniExtNoted = true;
+        logEvt("极罕个例 <b>"+shownName(this)+"</b> 已缩到<b style='color:#ff9e9e'>半径约 25 km 级</b>："+
+          "整个环流只剩一个针眼大小的高密度内核，外围云带完全消散", 3);
+      }
+    } else if(!this.miniDone && this.nature === "TROP" && this.kt >= 64
+              && this.lon >= 105 && this.lon <= 120.5 && this.lat >= 6 && this.lat <= 23
+              && (clock.month >= 10 || clock.month <= 1)){
+      /* 触发：南海 + 东北季风季（10 月–次年 1 月）+ 台风级以上 + 南海高海温；
+         概率极低（每 100 小时约 6%），约每 5–10 个风季才出一次（一季通常 0–1 个） */
+      const sstNow = (typeof sstAt === "function") ? sstAt(this.lon, this.lat) : 29;
+      if(sstNow >= 27.5 && rnd() < 0.0006*(dt||0)){
+        this.miniDone = true; this.miniK = 0.985;
+        logEvt("缩环前兆 <b>"+shownName(this)+"</b> 进入南海（东北季风季、"+
+          "海温 "+sstNow.toFixed(1)+"℃）：干冷空气开始修剪外围雨带，核心有收缩迹象", 2);
+      }
     }
     if(!_xtPhase && (!this.peakSnap || this.v > this.peakSnap.v + 0.05)){
       this.peakSnap = makeStormSnap(this, land, false);
@@ -20021,7 +20073,7 @@ let _liveCloudFrame = -1;
 function liveCloudTex(s, R){
   if(typeof stormGeom !== "function" || typeof cloudField !== "function") return null;
   const kt  = s.v*MS2KT, eye = s.eyeR || 0;
-  const r34 = Math.max(s.r34 || 120, 60), rmw = Math.max(s.rmw || 25, 14);
+  const r34 = Math.max(s.r34 || 120, 25), rmw = Math.max(s.rmw || 25, 14);
   /* 量化 key：形态变化不显著就不重建 */
   /* eyeForm 必须进 key：眼是随旋转慢慢清出来的，
      不进 key 的话贴图会被永久快取，眼从密云变暗洞的过程根本不会重画。
@@ -20062,7 +20114,7 @@ function liveCloudTex(s, R){
   }catch(e){ return (hit ? hit.cv : null); }
   /* 与 drawStorms 里 R = s.cloudR() = R34*1.45 同一半径口径，
      否则贴图内容会被放大 ~7%，和云系几何对不齐 */
-  const RMAX = Math.max(g.R34*1.45, 60);
+  const RMAX = Math.max(g.R34*1.45, 40);
   const cv = document.createElement("canvas"); cv.width = cv.height = S;
   const c2 = cv.getContext("2d"); if(!c2) return (hit ? hit.cv : null);
   const id = c2.createImageData(S, S), d = id.data;
@@ -24677,7 +24729,7 @@ function peakSpanKm(snap, mul, minMul){
    风切变下切侧的外推按 0.45×|asym| 留余量。
    ================================================================== */
 function cloudOuterKm(g0){
-  const R34 = Math.max(g0.R34||120, 60);
+  const R34 = Math.max(g0.R34||120, 25);
   const rmx = R34*1.62;
   const rmxT = (g0.tumorK > 0) ? Math.max(rmx, (g0.tumorR||0) + (g0.tumorSz||0)*1.30) : rmx;
   return rmxT*(1 + 0.45*Math.abs(g0.asym || 0));
@@ -25205,10 +25257,10 @@ function makeStormSnap(s, land, ercMode){
    保证各视图之间<b>空间结构一致</b>（眼区、眼壁、风圈位置互相对得上）。 */
 function stormGeom(snap, W, H){
   const cx = W*0.42, cy = H*0.50;
-  const R34 = Math.max(snap.r34||120, 60);
+  const R34 = Math.max(snap.r34||120, 25);
   const scale = Math.min(W*0.40, H*0.44) / R34;      // km → px
   /* 优先用快照里的<b>真值 rmw</b>；旧档案没有该字段才回退 r34*0.28 */
-  const rmw  = Math.max(snap.rmw || (snap.r34 ? snap.r34*0.28 : 25), 14);
+  const rmw  = Math.max(snap.rmw || (snap.r34 ? snap.r34*0.28 : 25), 8);
   /* <b>不再对眼径做兜底</b>：此前用 <code>rmw*0.45</code> 兜底，
      导致<b>连热带风暴都被画出风眼</b>。弱系统本来就没有眼，
      这里忠实采用快照里的 eye（无眼时为 0），
@@ -25911,7 +25963,7 @@ function tbbAt(r, ang, g){
   const sp = clamp(g.spill === undefined ? 0 : g.spill, 0, 1);
   if(sp > 0){
     const rrS = r / dirScaleG(ang, g);
-    const relR = rrS / Math.max(g.R34, 60);
+    const relR = rrS / Math.max(g.R34, 25);
     cloud = clamp(cloud*(1 + 0.16*sp) + 0.14*sp*Math.exp(-Math.pow((relR - 1.25)/1.30, 2)), 0, 1);
   }
   const ak = annularK(g.vmax);
@@ -27007,7 +27059,7 @@ function cloudField(r, ang, g){
      故改为：起算用 rmw 尺度（贴着眼壁），
      衰减用 <b>R34 尺度</b>（云罩 ≈ 1.1～1.7 倍 R34），两者取大者。
      ================================================================ */
-  const relR0 = rr / Math.max(g.R34, 60);
+  const relR0 = rr / Math.max(g.R34, 25);
   const cdoSpanR = 1.00*(1 + 0.15*ak)*(1 + 0.45*sp1);
   /* ================================================================
      CDO 改成<b>平台 + 陡边</b>，不再是"中心一点亮、向外线性变淡"
@@ -28209,7 +28261,7 @@ function satCloudSignalLive(r, ang, g, cl){
   if(!(cl > 0.015)) return 0;
   const rmw = Math.max(g.rmw || 25, 8);
   const sn  = g.sn || 1;
-  const R34 = Math.max(g.R34 || 120, 60);
+  const R34 = Math.max(g.R34 || 120, 25);
   const ux = Math.cos(ang)*r, uy = Math.sin(ang)*r;
   const seed = ((R34*0.013 + rmw*0.071 + (g.vmax||60)*0.019) % 97) + 3.1;
   const rad = Math.max(r/rmw, 0.28);
@@ -28236,7 +28288,7 @@ function satCloudSignal(r, ang, g, cl){
   if(!(cl > 0.015)) return 0;
   const rmw = Math.max(g.rmw || 25, 8);
   const sn  = g.sn || 1;
-  const R34 = Math.max(g.R34 || 120, 60);
+  const R34 = Math.max(g.R34 || 120, 25);
   const ux = Math.cos(ang)*r, uy = Math.sin(ang)*r;
   const seed = ((R34*0.013 + rmw*0.071 + (g.vmax||60)*0.019) % 97) + 3.1;
   const rad = Math.max(r/rmw, 0.28);
