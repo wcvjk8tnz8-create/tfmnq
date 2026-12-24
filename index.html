@@ -12479,7 +12479,7 @@ const PESO_10E8_USD = 0.18;      // 10 亿比索 ≈ 0.18 亿美元（约 1800 �
 const PAGASA = {
   minLoss: 0.18, minDeaths: 300, pGate: 0.85, qRefL: 20, qRefD: 4,
   body: "PAGASA（菲律宾）",
-  note: "PAR 责任区内：<b>≥300 人死亡</b>或<b>≥10 亿比索</b>（约 1800 万美元）损失即停用本地名（达标基本必停）；这是对<b>本地名</b>的独立标准"
+  note: "PAR 责任区内：<b>≥300 人死亡</b>或<b>≥10 亿比索</b>（约 1800 万美元）损失即停用本地名（达标基本必停）；连续 1–2 个台风接连袭菲、累计过线时也会<b>连带一起停用</b>；这是对<b>本地名</b>的独立标准"
 };
 const PAR = {lon0: 115, lat0: 5, lon1: 135, lat1: 25};
 function inPAR(lon, lat){
@@ -13325,15 +13325,67 @@ function archive(s){
          ================================================================ */
       const parLoss = s.lossPAR || 0, parDeaths = s.deathsPAR || 0;
       const parHurt = (parLoss > 0 || parDeaths >= 1);
-      if(parHurt && s.startBasin === "wpac"){
-        const pp = retireChance(parLoss, parDeaths, PAGASA);
-        if(rnd() < pp && !(s.pagasaRetired)){
+      if(parHurt && s.startBasin === "wpac" && !(s.pagasaRetired)){
+        /* ================================================================
+           PAGASA 除名：单台门槛 + 「连续袭击」连带停用（2026-12-24）
+           ================================================================
+           10 亿比索（≈1800 万美元）不是逐台孤立结算的：菲律宾常被一个
+           接一个的台风连着打，PAGASA 会把「连续 2～3 个接连袭菲」的
+           本地名打包停用 —— 单看每个都可能不到 10 亿比索，但累计过了线
+           或造成连续性灾情，就<b>连带一起</b>除名（2024 年一口气停用
+           11 个本地名，正是当年 11 个接连袭菲的台风）。
+           这里在硬门槛之外补一条「连带通道」：
+           · 取同年、同样在 PAR 造成损失的前 1～2 个台风
+           · 累计损失 ≥10 亿比索 → 这一组一起停用（概率 0.55~0.85）
+           · 累计 ≥5.5 亿比索且 ≥2 台 → 低概率连带（0.18~0.45）
+           · 单台但损失已达门槛一半（≥5 亿比索）→ 小概率（0.08）
+           ================================================================ */
+        const ppBase = retireChance(parLoss, parDeaths, PAGASA);
+        let pp = ppBase, jointMates = [], jointNote = "";
+        if(ppBase <= 0 && parDeaths < PAGASA.minDeaths){
+          const gy0 = s.genYear || clock.year;
+          const mates = [];
+          for(let i=0;i<HIST.length && mates.length<2;i++){
+            const h = HIST[i];
+            if(!h || h === s || (h.__id && h.__id === s.__id)) continue;
+            if((h.startBasin || h.basin) !== "wpac") continue;
+            if((h.genYear || 0) !== gy0) continue;
+            if(!h.enteredPAR) continue;
+            if(!((h.lossPAR||0) > 0 || (h.deathsPAR||0) >= 1)) continue;
+            mates.push(h);
+          }
+          const prevL = mates.reduce((a,h)=>a+(h.lossPAR||0), 0);
+          const sumL  = parLoss + prevL;
+          const nAll  = 1 + mates.length;
+          if(mates.length && sumL >= PAGASA.minLoss){
+            pp = clamp(0.55 + 0.5*(sumL/PAGASA.minLoss - 1), 0.55, 0.85);
+            jointMates = mates;
+            jointNote = "连续袭击累计 " + usdStr(sumL) + "（" + nAll + " 个台风，满 10 亿比索）";
+          } else if(mates.length && sumL >= PAGASA.minLoss*0.55){
+            pp = clamp(0.18 + 0.4*(sumL/PAGASA.minLoss - 0.55)/0.45, 0.18, 0.45);
+            jointMates = mates;
+            jointNote = "连续袭击累计 " + usdStr(sumL) + "（" + nAll + " 个台风，未满 10 亿比索）";
+          } else if(parLoss >= PAGASA.minLoss*0.5){
+            pp = 0.08;   /* 单台、已达门槛一半：小概率 */
+          }
+        }
+        if(rnd() < pp){
           s.pagasaRetired = true;
+          s.pagasaRetireP = pp;
+          if(jointMates.length){
+            s.pagasaJoint = true;
+            jointMates.forEach(h=>{ h.pagasaRetired = true; h.pagasaJoint = true; h.pagasaJointWith = s.name; });
+            s.pagasaJointWith = jointMates.map(h=>h.name).filter(Boolean);
+          }
           logEvt("除名 PAGASA 就 <b style='color:#ff7a7a'>"+s.name+
             (s.pagasaName? "（菲律宾本地名 "+s.pagasaName+"）":"")+"</b> 提请除名："+
             "其责任区 PAR 内造成 "+usdStr(parLoss)+"损失"+
             (parDeaths>=1? "、"+(parDeaths.toFixed(0))+" 人受灾":"")+
-            "　<span style='color:#7f9ab5'>标准：≥300 人死亡或 ≥10 亿比索（约 1800 万美元）损失</span>", 3);
+            (jointNote
+              ? "　<span style='color:#ffd76a'>"+jointNote+" → 连带停用"+
+                ((s.pagasaJointWith && s.pagasaJointWith.length)
+                  ? "（连带："+s.pagasaJointWith.join("、")+"）" : "")+"</span>"
+              : "　<span style='color:#7f9ab5'>标准：≥300 人死亡或 ≥10 亿比索（约 1800 万美元）损失</span>"), 3);
         }
       }
       /* 「特别提请」：台湾（CWA 辖区）损失惨重，但 CWA 无除名权，
@@ -13489,6 +13541,10 @@ function archive(s){
     deathSplit: s.deathSplit ? {wind:s.deathSplit.wind||0, flood:s.deathSplit.flood||0,
                                 geo:s.deathSplit.geo||0,   surge:s.deathSplit.surge||0} : null,
     pagasaName: s.pagasaName || null, pagasaRetired: !!s.pagasaRetired,
+    /* PAR 责任区内的灾情（PAGASA 独立判定 / 连续袭击连带除名用）随档案带走：
+       此前档案件缺失这三个字段，面板里的「PAGASA 另判」永远不显示，
+       连带判定也无从累加 */
+    lossPAR: s.lossPAR || 0, deathsPAR: s.deathsPAR || 0, enteredPAR: !!s.enteredPAR,
     allCodes: (s.allCodes && s.allCodes.length) ? s.allCodes.slice() : null,
     lossTW: s.lossTW || 0, deathsTW: s.deathsTW || 0,
     lossJP: s.lossJP || 0, lossVN: s.lossVN || 0,   // 日本／越南成熟上限累计
@@ -23061,8 +23117,11 @@ function renderDetail(){
           html += '<br><span style="font-size:11px;color:#7f9ab5">PAGASA 另判（仅 PAR 内：'
             +usdStr(s.lossPAR||0)+'、'+(s.deathsPAR||0).toFixed(0)+' 人）：'
             +(s.pagasaName? '本地名 '+s.pagasaName+'，':'')
-            +(pe ? '通过率 <b>'+(pp*100).toFixed(0)+'%</b>'
-                 : '<b>未达门槛</b>（须 ≥300 人死亡或 ≥10 亿比索）</span>');
+            +(s.pagasaRetired && !pe
+                ? '<b style="color:#ff7a7a">已连带停用</b>（连续袭击累计达标）'
+                : pe ? '通过率 <b>'+(pp*100).toFixed(0)+'%</b>'
+                     : '<b>未达门槛</b>（须 ≥300 人死亡或 ≥10 亿比索）')
+            +'</span>';
         }
         return html;
       })()],
