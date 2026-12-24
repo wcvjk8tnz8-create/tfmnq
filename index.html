@@ -18979,68 +18979,24 @@ function drawCoast(c){
 }
 function gridStep(){
   const s = view.spanLon;
-  return s>40?10 : s>18?5 : 2;
+  return s>160?30 : s>80?20 : s>40?10 : s>18?5 : 2;
 }
 function drawGrid(c){
   const st = gridStep();
-  const labEvery = st>=10 ? 2 : 1;          /* 10° 网格每 20° 标一次，避免挤 */
   c.save();
-  c.strokeStyle="rgba(150,195,255,.13)"; c.lineWidth=1;
-  c.fillStyle="rgba(160,200,240,.55)"; c.font="10px ui-monospace,Menlo,monospace";
+  c.strokeStyle="rgba(140,200,255,.10)"; c.lineWidth=1;
+  c.fillStyle="rgba(150,205,245,.42)"; c.font="10px ui-monospace,Menlo,monospace";
   const l0=Math.ceil(lon0()/st)*st, l1=lon0()+view.spanLon;
-  let k=Math.round(l0/st);
-  for(let lo=l0; lo<=l1; lo+=st, k++){
+  for(let lo=l0; lo<=l1; lo+=st){
     const x=X(lo);
     c.beginPath(); c.moveTo(x,0); c.lineTo(x,H); c.stroke();
-    if(((k%labEvery)+labEvery)%labEvery === 0)
-      c.fillText(Math.abs(lo).toFixed(0)+"°"+(lo<0?"W":lo>0?"E":""), x+3, H-6);
+    c.fillText(Math.abs(lo).toFixed(0)+"°"+(lo<0?"W":lo>0?"E":""), x+3, H-6);
   }
   const a0=Math.ceil(latAt(H)/st)*st, a1=latAt(0);
-  let k2=Math.round(a0/st);
-  for(let la=a0; la<=a1; la+=st, k2++){
+  for(let la=a0; la<=a1; la+=st){
     const y=Y(la);
     c.beginPath(); c.moveTo(0,y); c.lineTo(W,y); c.stroke();
-    if(((k2%labEvery)+labEvery)%labEvery === 0)
-      c.fillText(Math.abs(la).toFixed(0)+"°"+(la<0?"S":la>0?"N":""), 4, y-3);
-  }
-  c.restore();
-}
-
-/* ==================================================================
-   厄尔尼诺监测海区：Niño 4 / 3.4 / 3 / 1+2（NOAA 标准框）
-   ==================================================================
-   Niño 4   160°E–150°W, 5°N–5°S
-   Niño 3.4 170°W–120°W, 5°N–5°S   ← 判定厄尔尼诺/拉尼娜的核心指标，单独加亮
-   Niño 3   150°W–90°W,  5°N–5°S
-   Niño 1+2  90°W–80°W,  0°–10°S
-   用矢量画（不烙进底图）：缩放不糊，与经纬网同层（设置→图层「经纬网」）。
-   ================================================================== */
-const NINO_BOXES = [
-  {n:"Niño 4",   w:160,  e:-150, s:-5,  t:5},
-  {n:"Niño 3.4", w:-170, e:-120, s:-5,  t:5, hot:1},
-  {n:"Niño 3",   w:-150, e:-90,  s:-5,  t:5},
-  {n:"Niño 1+2", w:-90,  e:-80,  s:-10, t:0}
-];
-function drawNinoRegions(c){
-  c.save();
-  c.textBaseline="alphabetic";
-  for(const b of NINO_BOXES){
-    const wd = ((b.e - b.w) % 360 + 360) % 360;
-    const relW = wrapRel(b.w);
-    const y0 = Y(b.t), y1 = Y(b.s);
-    if(y1 < -2 || y0 > H+2) continue;
-    /* 海区可能跨视野 ±180 接缝：平铺三份，取落在屏幕内的那段 */
-    for(const off of [0, -360, 360]){
-      const rw = relW + off;
-      const x0 = rw/view.spanLon*W, x1 = (rw+wd)/view.spanLon*W;
-      if(x1 < -4 || x0 > W+4) continue;
-      c.strokeStyle = b.hot ? "rgba(255,255,255,.72)" : "rgba(255,255,255,.26)";
-      c.lineWidth = b.hot ? 1.6 : 1;
-      c.strokeRect(x0+0.5, y0+0.5, x1-x0, y1-y0);
-      c.font = (b.hot ? "600 " : "") + "10px ui-sans-serif,-apple-system,sans-serif";
-      c.fillStyle = b.hot ? "rgba(255,255,255,.92)" : "rgba(255,255,255,.45)";
-      if(x0 > -60) c.fillText(b.n, x0+5, y0-5);      /* 被左缘切断的那份不重复标字 */
-    }
+    c.fillText(Math.abs(la).toFixed(0)+"°"+(la<0?"S":la>0?"N":""), 4, y-3);
   }
   c.restore();
 }
@@ -20617,12 +20573,12 @@ function drawStaticLayers(){
     if(!offStatic) offStatic = document.createElement("canvas");
     if(offStatic.width!==pw || offStatic.height!==ph){ offStatic.width=pw; offStatic.height=ph; }
     const g = offStatic.getContext("2d");
-    if(!g){ drawBase(ctx); if(layers.grid){ drawGrid(ctx); drawNinoRegions(ctx); } if(layers.coast) drawCoast(ctx); return; }
+    if(!g){ drawBase(ctx); if(layers.grid) drawGrid(ctx); if(layers.coast) drawCoast(ctx); return; }
     g.setTransform(DPR,0,0,DPR,0,0);
     try{ g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; }catch(e){}
     g.clearRect(0,0,W,H);
     drawBase(g);
-    if(layers.grid){ drawGrid(g); drawNinoRegions(g); }
+    if(layers.grid) drawGrid(g);
     if(layers.coast) drawCoast(g);
     /* 城市静态部分一并烘焙进静态层（不透明地物，属于底图信息）*/
     if(layers.city){ try{ buildCityLayerOn(g); }catch(e){} }
