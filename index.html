@@ -19765,7 +19765,7 @@ function smcyIconKey(key, nature, basin, post){
   if(nature === "SS") return "SS"+p2;
   if(nature === "WV") return "WV"+p2;      /* 熱帶波：明顯無閉合風場，用「擾動與溫氣」頁 WV 盤 */        /* 无闭合风场：通用扰动 L */
   if(nature === "XT" || post === "extratropical") return "EX"+p2;  /* 溫帶氣旋：EX 盤 */
-  if(nature === "CV") return "CV";       /* SMCY 无 CV 造型，回落 NHCSL */
+  if(nature === "CV") return "CV";       /* 冷涡：复用「L 通用低压」发光盘（smcy:CV） */
   if(key === "LP") return "L"+p2;
   if(key === "TD") return "TD";
   if(key === "TS") return "TS";
