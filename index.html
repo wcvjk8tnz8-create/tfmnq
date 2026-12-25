@@ -14188,6 +14188,7 @@ class Storm{
     this.miniK = 1; this.miniDone = false;
     /* 双中心结构（圆规型）：强度不高但环流庞大，两中心合并后外围雨带极广 */
     this.twinCenter = false;
+    this.twinCenters = null;    /* 双中心的两个中心位置（由两个低压合并而来时记录） */
     this.lossTotal = 0; this.deathsTotal = 0;   // 累计造成损失（亿美元）与受灾人数（用于除名判定）
     this.aliasNames = [];                       // 曾用名（跨洋区被重新命名时保留）
     this.allCodes = [];                         // 全部编号（跨洋区后各海盆各有一个编号）
@@ -18051,6 +18052,9 @@ function fujiwhara(dt){
               const kId = keep.tdId || keep.investId
                         || ((keep.name && keep.name !== "未命名") ? keep.name : "扰动");
               const kV = Math.max(8, keep.v), gV = Math.max(8, gone.v);
+              /* 两个原中心的位置（合并后用于「双中心」判定） */
+              const twinP1 = {lon: keep.lon, lat: keep.lat};
+              const twinP2 = {lon: gone.lon, lat: gone.lat};
               /* 合并后中心：按强度加权的质心（环流合并，中心落在两者之间） */
               const dlon = ((gone.lon - keep.lon + 540) % 360) - 180;
               const wf = gV / (kV + gV);
@@ -18066,6 +18070,21 @@ function fujiwhara(dt){
               keep.wrapK = clamp(keep.wrapK - 0.10, 0.72, 1.65);  // 环流变大 → 雨带缠绕变松
               keep.mergedFrom = (keep.mergedFrom || []).concat([gId]);
               keep._peerH = 0;
+              /* ================================================================
+                 有时两个低压区被视作<b>同一个「双中心台风」</b>
+                 ================================================================
+                 现实：2021 年圆规（Kompasu）穿过吕宋进入南海后，卫星上能看到
+                 <b>两个低压中心并存</b>，JMA 并未拆成两个系统，而是按同一编号/
+                 同一名字继续追踪（双中心 / 中心重组），直到两者合流才恢复单中心。
+                 故两个低压级系统对等合并时，不一定就此只剩一个中心 ——
+                 按概率判为<b>双中心台风</b>（记录两个中心位置，供回顾/说明）。
+                 ================================================================ */
+              const twinP = (Math.min(ka,kb)/Math.max(1,Math.max(ka,kb)) >= 0.7) ? 0.6 : 0.35;
+              if(rnd() < twinP){
+                keep.twinCenter = true;
+                keep.twinCenters = [twinP1, twinP2];
+                keep.twinNote = "被视作双中心台风（一个编号、两个中心）——参考 2021 年圆规 Kompasu";
+              }
               gone.dead = true; gone.fadeT = 0;
               gone.reason = "与 " + kId + " 合并（两低压并为一个系统）";
               flushCityHits(gone);
@@ -18074,7 +18093,8 @@ function fujiwhara(dt){
                 + Math.round(ka) + " kt / " + Math.round(kb) + " kt）、相距仅 "
                 + dk.toFixed(0) + " km，两个低压<b style='color:#ffd76a'>合并为一个系统</b>"
                 + " —— 环流显著增大（现 " + keep.sizeName + "，" + Math.round(keep.kt) + " kt）"
-                + "，原型为 2010 年<b>圆规</b>（93W + 94W 合并）", 3);
+                + "，原型为 2010 年<b>圆规</b>（93W + 94W 合并）"
+                + (keep.twinCenter ? "；卫星上两中心并存 —— <b>被视作双中心台风</b>（同一编号追踪，参考 2021 年圆规）" : ""), 3);
               continue;
             }
           } else {
