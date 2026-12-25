@@ -17621,15 +17621,26 @@ class Storm{
     } else if(this.kt < 34 || this.nature !== "TROP"){
       this._wasTS = false;
     }
-    /* 音效：RI 开始（ERI-1 / Rapid Intensification 交替）、首次 C4、首次 170 kt、明显减弱 */
+    /* 音效（按站长口径/麦块姚的用法）：
+       · ERI-1 / Rapid Intensification：RI 开始时交替
+       · weaken：变成残余（RL 后热带残余）时
+       · warning：准备高强度登陆（≥64 kt 且已贴近陆地、尚未登陆）
+       · noice_category4 / noice_170：首次达 C4 / 170 kt */
     {
       const _riOn = (this.riT||0) > 0;
       if(_riOn && !this._wasRI){ this._wasRI = true; playSnd(((this.riCount||0) % 2) ? "eri1" : "ri"); }
       else if(!_riOn) this._wasRI = false;
       if(!this._gotC4 && this.kt >= 113){ this._gotC4 = true; playSnd("ncat4"); }
       if(!this._got170 && this.kt >= 170){ this._got170 = true; playSnd("n170"); }
-      if(this.kt > (this._sndPeak||0)) this._sndPeak = this.kt;
-      if(!this._didWeaken && this.kt > 40 && this.kt < (this._sndPeak||0) - 30){ this._didWeaken = true; playSnd("weaken"); }
+      /* weaken ＝ 变成残余：转为后热带残余（RL 图标）那一刻播一次 */
+      const _isRem = (typeof smcyPostFor === "function" && smcyPostFor(this) === "remnant");
+      if(_isRem && !this._wasRemnant){ this._wasRemnant = true; playSnd("weaken"); }
+      else if(!_isRem) this._wasRemnant = false;
+      /* warning ＝ 准备高强度登陆：台风级以上、距陆地已很近且还在海上 → 播一次 */
+      if(!this._warnedLandfall && !land && this.kt >= 64
+         && (typeof riDistLandKm === "function") && riDistLandKm(this.lon, this.lat) <= 180){
+        this._warnedLandfall = true; playSnd("warning");
+      }
     }
     /* ---- 双中心结构（2021 圆规 Kompasu 型）----
        强度仅热带风暴级但环流庞大时，可能呈现双中心 / 外围雨带极广的结构，
