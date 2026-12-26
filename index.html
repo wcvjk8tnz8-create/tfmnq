@@ -2615,6 +2615,14 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
           </div>
           <div id="stOwenBody"></div>
         </div>
+        <!-- 暖心分析：基于暖心虚温增温推导中心气压 -->
+        <div id="stWarmCore" style="margin-top:16px">
+          <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 8px 2px">
+            <span style="font-size:11.5px;letter-spacing:.14em;color:#7f9ab5">暖心分析
+              <span style="font-size:10.5px;letter-spacing:0;color:#7f9ab5">· 暖心虚温增温 → 中心气压 · 非官方定强</span></span>
+          </div>
+          <div id="stWarmCoreBody"></div>
+        </div>
         <div id="stNote" style="font-size:11.5px;color:#6f8ba3;line-height:1.6;margin-top:12px"></div>
       </div>
     </div>
@@ -32514,6 +32522,128 @@ function initOwenPanel(h){
 }
 
 /* ==================================================================
+   暖心分析（Warm Core Analysis）
+   ------------------------------------------------------------------
+   基于静力平衡与理想气柱模型，由暖心虚温增温推导台风中心气压：
+
+     ΔP = P_env − P_c
+        = P_env [1 − exp(− g h ΔT_v / (R T_0 (T_0 + ΔT_v)))]
+
+     近似：ΔP ≈ P_env · (g / (R T_0²)) · ΔT_v · h
+
+     因此：P_c = P_env − ΔP
+
+   符号：
+     P_env  = 环境气压（P_CEIL = 1012 hPa）
+     P_c    = 台风中心气压
+     ΔT_v   = 气柱虚温增温量（由暖心程度 coreWarm 推导，0–8 ℃）
+     h      = 暖心气柱厚度（由 coreWarm 推导，0–12 km）
+     g      = 重力加速度（9.81 m/s²）
+     R      = 气体常数（287 J/(kg·K)）
+     T_0    = 参考温度（300 K）
+
+   口径（与全站数据同源，不新造物理量）：
+     · 暖心程度 coreWarm：1 = 纯暖心（热带）、0.50 = 副热带过渡、0.05 = 冷心
+     · 虚温增温 ΔT_v = coreWarm × 8 ℃
+     · 暖心厚度 h = coreWarm × 12 km（强暖心系统更深厚）
+     · 环境气压 = P_CEIL（1012 hPa）
+   只在回顾面板呈现，与业务定强 / 官评 / Owen 式分析平行，不进 best track、
+   不改 h.minP / v2pRaw；不摇随机数，同一台风反复打开结果一致。
+   ================================================================== */
+function warmCoreAnalysis(h){
+  const sn = (h && h.peakSnap) || {};
+  const kt = toKt(h.peak || 0);
+  const coreWarm = clamp((h.coreWarm === undefined ? 1 : h.coreWarm), 0, 1);
+  /* 虚温增温：coreWarm 0→0℃，1→8℃ */
+  const dTv = coreWarm * 8;                        /* ℃ */
+  /* 暖心气柱厚度：coreWarm 0→0 km，1→12 km */
+  const hKm = coreWarm * 12;                       /* km */
+  const hM = hKm * 1000;                           /* m */
+  /* 常数 */
+  const g = 9.81;                                  /* m/s² */
+  const R = 287;                                    /* J/(kg·K) */
+  const T0 = 300;                                   /* K */
+  const pEnv = P_CEIL;                              /* hPa */
+  /* ΔP = P_env [1 − exp(−g h ΔT_v / (R T_0 (T_0 + ΔT_v)))] */
+  const exponent = - (g * hM * dTv) / (R * T0 * (T0 + dTv));
+  const deltaP = pEnv * (1 - Math.exp(exponent));
+  const pWC = clamp(pEnv - deltaP, P_FLOOR_ABS, 1016);
+  /* 近似公式：ΔP ≈ P_env · (g / (R T_0²)) · ΔT_v · h */
+  const deltaPapprox = pEnv * (g / (R * T0 * T0)) * dTv * hM;
+  const pWCapprox = clamp(pEnv - deltaPapprox, P_FLOOR_ABS, 1016);
+  /* 反算强度 */
+  let vWC = null;
+  try{
+    vWC = Math.min(194, Math.round(p2vB(pWC, (sn.pBias===undefined?4.5:sn.pBias),
+                                         sn.sizeK||1, kt)*MS2KT));
+  }catch(e){}
+  const pReal = clamp((h.minP !== null && h.minP !== undefined && isFinite(h.minP) && +h.minP > 0)
+                      ? +h.minP
+                      : v2pRaw(h.peak||0, (sn.pBias===undefined?4.5:sn.pBias),
+                               h.nature||"TROP", sn.sizeK||1), P_FLOOR_ABS, 1016);
+  const offKt = (isFinite(h.officialKt) && h.officialKt > 0) ? h.officialKt : null;
+  return {pEnv:pEnv, dTv:dTv, hKm:hKm, coreWarm:coreWarm, kt:kt,
+          exponent:exponent, deltaP:deltaP, deltaPapprox:deltaPapprox,
+          pWC:pWC, pWCapprox:pWCapprox, vWC:vWC, pReal:pReal, offKt:offKt,
+          realKt:toKt(h.peak||0)};
+}
+function renderWarmCorePanel(h){
+  const box = document.getElementById("stWarmCoreBody");
+  if(!box) return;
+  const o = warmCoreAnalysis(h), f = n => n.toFixed(2);
+  const f1 = n => n.toFixed(1);
+  let html = '';
+  html += '<div>暖心分析 · <b>由暖心虚温增温推导中心气压</b>　'+
+          '<span style="font-size:11px">与实测扫压、官评、Owen 式分析平行，互不覆盖</span></div>';
+  html += '<div class="wFormula">ΔP = P_env [1 − exp(−g h ΔT_v / (R T_0 (T_0 + ΔT_v)))]'+
+          '　≈　P_env · (g / (R T_0²)) · ΔT_v · h　→　P_c = P_env − ΔP</div>';
+  html += '<div class="wKv">'+
+          '<span>环境气压 <b>'+f1(o.pEnv)+' hPa</b></span>'+
+          '<span>暖心程度 <b>'+f1(o.coreWarm)+'</b></span>'+
+          '<span>虚温增温 ΔT_v <b>'+f1(o.dTv)+' ℃</b></span>'+
+          '<span>暖心厚度 h <b>'+f1(o.hKm)+' km</b></span>'+
+          '</div>';
+  /* 逐项参数 */
+  html += '<div style="margin-top:8px;font-size:11.5px;color:#7f9ab5">计算过程</div>';
+  const terms = [["虚温增温 ΔT_v", o.dTv+" ℃"],
+                 ["暖心厚度 h", o.hKm+" km"],
+                 ["指数 −g h ΔT_v/(R T_0(T_0+ΔT_v))", o.exponent.toFixed(6)],
+                 ["气压降低 ΔP（精确）", f1(o.deltaP)+" hPa"],
+                 ["气压降低 ΔP（近似）", f1(o.deltaPapprox)+" hPa"]];
+  html += '<div class="wKv" style="flex-direction:column;gap:3px">';
+  terms.forEach(([nm,v])=>{
+    html += '<span style="font-size:11.5px">'+nm+' = <b>'+v+'</b></span>';
+  });
+  html += '</div>';
+  const diff = o.pWC - o.pReal;
+  html += '<div style="margin-top:10px">暖心气压 <span class="wBig">'+f1(o.pWC)+' hPa</span>'+
+          '　<span style="font-size:11px">（精确公式）</span></div>';
+  html += '<div class="wBar"><i style="width:'+
+          clamp((1016-o.pWC)/(1016-P_FLOOR_ABS)*100,3,100).toFixed(1)+'%"></i></div>';
+  html += '<div class="wNote">气压条以 1016 hPa 为 0%、'+P_FLOOR_ABS+' hPa 为满格；'+
+          '近似公式结果 '+f1(o.pWCapprox)+' hPa</div>';
+  html += '<div class="wKv" style="margin-top:6px">'+
+          '<span>实测最低气压 <b>'+f1(o.pReal)+' hPa</b></span>'+
+          '<span>与实测差 <b>'+(diff>0?"+":"")+f1(diff)+' hPa</b></span>'+
+          '<span>公式反算强度 <b>'+(o.vWC===null?"—":o.vWC+" kt")+'</b></span>'+
+          '<span>实测巅峰 <b>'+f1(o.realKt)+' kt</b></span>'+
+          '</div>';
+  const offTxt = (o.offKt===null) ? "" : "；官评 "+f1(o.offKt)+" kt";
+  html += '<div class="wNote" style="margin-top:6px">暖心程度 coreWarm 由气旋性质与结构决定：'+
+    '热带=1.0、副热带过渡=0.5、温带/冷涡=0.05。'+
+    '虚温增温 ΔT_v = coreWarm × 8℃，暖心厚度 h = coreWarm × 12 km。'+
+    '公式反算复用全站风压关系 p2vB（仅展示，不写回档案）；不摇随机数、不进 best track。'+
+    offTxt+'。</div>';
+  box.innerHTML = html;
+}
+function initWarmCorePanel(h){
+  try{ renderWarmCorePanel(h); }catch(e){
+    const box=document.getElementById("stWarmCoreBody");
+    if(box) box.innerHTML='<div class="wNote">该档案缺少巅峰快照，无法计算暖心分析。</div>';
+  }
+}
+
+/* ==================================================================
    台风回顾 · 路径动画（Cyclone Tracks 式回放）
    ------------------------------------------------------------------
    参考「历史气旋路径动画 / Cyclone Tracks」的排版：深蓝网格底图、
@@ -33693,6 +33823,7 @@ function showStormReview(h){
   }
   /* Owen 式分析：按公式逐项合成气压 */
   try{ initOwenPanel(h); }catch(e){}
+  try{ initWarmCorePanel(h); }catch(e){}
   openModal("modalStorm");
 }
 
