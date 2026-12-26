@@ -12273,7 +12273,7 @@ const nameIdx = {};
 function allocName(b, len){
   /* 首次用到该洋区：随机起点（模拟「从表中某处接着用」） */
   if(nameIdx[b] === undefined){
-    if(b === "wpac" && FIRST_WP_NAME_IDX >= 0) nameIdx[b] = FIRST_WP_NAME_IDX;
+    if(b.indexOf("wpac_") === 0 && FIRST_WP_NAME_IDX >= 0) nameIdx[b] = FIRST_WP_NAME_IDX;
     else nameIdx[b] = Math.floor(rnd()*len);
   }
   const i = nameIdx[b] % len;
@@ -34685,7 +34685,7 @@ bindChips("#firstNameChips", d=>{
   if(st) st.textContent = names[d.firstname] || "随机";
   toast("首个西北太平洋台风名 → "+(names[d.firstname]||"随机"));
   /* 重置已用过的 basin 名字索引，下次命名时从新起点开始 */
-  if(typeof nameIdx !== "undefined" && nameIdx.wpac !== undefined) delete nameIdx.wpac;
+  if(typeof nameIdx !== "undefined"){ for(const k in nameIdx){ if(k.indexOf("wpac_")===0) delete nameIdx[k]; } }
 });
 bindChips("#iconChips", d=>{
   document.querySelectorAll("#iconChips .chip").forEach(x=>x.classList.toggle("on", x.dataset.icon===d.icon));
