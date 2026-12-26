@@ -32585,8 +32585,8 @@ function initOwenPanel(h){
    口径（与全站数据同源，不新造物理量）：
      · 暖心纯度 warmQ 由眼质量/深邃/旋出/结构扎实/环境洁净/性质冷心
        综合而成（0–1）。
-     · ΔT_v = warmQ × 30 ℃
-     · h     = warmQ × 15 km
+     · ΔT_v = (kt/5) × (0.4 + 0.6·warmQ) ℃
+     · h     = 12 × (0.5 + 0.5·warmQ) km
      · CO2 各带增温由 warmQ 与各层物理特征推导（代理值，非真实卫星数据）。
    只在回顾面板呈现，与业务定强 / 官评 / Owen 式分析平行，不进 best track、
    不改 h.minP / v2pRaw；不摇随机数，同一台风反复打开结果一致。
@@ -32613,7 +32613,7 @@ function warmCoreAnalysis(h){
   const COLD = {TROP:0, WV:0.45, MD:0.55, SS:0.62, SD:0.72, CV:0.90, XT:1};
   const cold = (COLD[nature]===undefined ? 0.5 : COLD[nature]);
   const warmQ = clamp(0.30*sol + 0.22*eyeQ + 0.14*eyeDep + 0.12*eyeForm
-                    + 0.22*env - 0.55*cold, 0, 1);
+                    + 0.22*env - 0.55*cold, 0.1, 1);
 
   /* ---- CO2 吸收带代理值（各层虚温增温，℃） ----
      B24  高层（~200 hPa）：上层流出层增温
@@ -32626,10 +32626,11 @@ function warmCoreAnalysis(h){
   const dT_B33 = warmQ * 15.0 + (1-cold) * 8.0;      /* ℃ */
   const dT_B34 = warmQ * 18.0 + (1-cold) * 8.0;      /* ℃ */
 
-  /* 气柱虚温增温 ΔT_v = warmQ × 30 ℃（MOTIS 口径：积分虚温增温） */
-  const dTv = clamp(warmQ * 30, 0, 30);                /* ℃ */
-  /* 暖心厚度 h：warmQ × 15 km（强暖心系统更深厚） */
-  const hKm = clamp(warmQ * 15, 0, 18);                /* km */
+  /* 气柱虚温增温 ΔT_v：由强度与暖心纯度共同决定（MOTIS 口径）
+     ΔT_v = (kt/5) × (0.4 + 0.6·warmQ)  ℃ */
+  const dTv = clamp((kt/5) * (0.4 + 0.6*warmQ), 0, 40);   /* ℃ */
+  /* 暖心厚度 h：由暖心纯度决定（强暖心系统更深厚） */
+  const hKm = clamp(12 * (0.5 + 0.5*warmQ), 0, 18);       /* km */
   const hM  = hKm * 1000;                              /* m */
 
   /* 常数 */
@@ -32762,7 +32763,7 @@ function renderWarmCorePanel(h){
   const offTxt = (o.offKt===null) ? "" : "；官评 "+f1(o.offKt)+" kt";
   html += '<div class="wNote" style="margin-top:6px">'+
     '暖心纯度 = 0.30·结构扎实 + 0.22·眼质量 + 0.14·眼深邃 + 0.12·眼旋出'+
-    ' + 0.22·环境洁净 − 0.55·冷心惩罚。'+
+    ' + 0.22·环境洁净 − 0.55·冷心惩罚（最低 0.1）。'+
     'CO₂ 各带增温为代理值（由暖心纯度与各层物理特征推导，非真实卫星数据）。'+
     '公式反算复用全站风压关系 p2vB（仅展示，不写回档案）；不摇随机数、不进 best track。'+
     offTxt+'。</div>';
