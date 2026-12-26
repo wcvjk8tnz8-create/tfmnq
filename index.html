@@ -2572,7 +2572,7 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
           <button class="chip" data-v="movie" title="路径视频：镜头跟随台风中心移动约 100 秒，整支约 2 分钟；可播放、拖动、导出 MP4">▶ 路径视频</button>
           <button class="chip" data-v="track">路径图</button>
           <button class="chip" data-v="offtrack" title="每 6h 报点换成业务定强读数：针眼台风会被系统性低估，官评峰常晚于实测峰">官评路径图</button>
-          <button class="chip" data-xex="1" title="路径图 / 官评路径图：不计入温带气旋段（只画到变性为温带气旋之前的热带 / 副热带阶段）">不计温带段</button>
+          <button class="chip" id="stXExBtn" data-xex="1" style="display:none" title="不计入温带气旋段；路径图会重新适配剩余路径范围">不计温带段</button>
           <button class="chip" data-v="fcst" title="起报于巅峰时刻：8K 卫星底图 + 连续概率锥 + 6 条集合路径 + 分时效误差圈">路径概率预报图</button>
           <button class="chip" data-v="sat">巅峰云图</button>
           <button class="chip" data-v="vis">可见光 VIS</button>
@@ -29819,7 +29819,44 @@ function drawPeakTrack(h, offMode){
     c.fillStyle="#6f8ba3"; c.font="14px sans-serif";
     c.fillText("该气旋未记录到完整路径", 20, H/2); return;
   }
-  let tp = _cutXEx(unwrapPath(raw));
+  const tpFull = unwrapPath(raw);
+  let tp = _cutXEx(tpFull);
+  const xexCut = stXEx && tp.length < tpFull.length;
+  const trackTFull = Array.isArray(h.trackT) ? h.trackT : null;
+  const tArr = trackTFull && trackTFull.length===tpFull.length
+    ? trackTFull.slice(0, tp.length) : trackTFull;
+  const bAbs = h.bornAbsH;
+  /* 登陆点按记录时刻优先、坐标兜底映射到原始路径索引；
+     截断模式下，温带段之后的登陆点不参与视野范围，也不绘制。 */
+  function _landingTrackIndex(l){
+    if(!l) return -1;
+    if(trackTFull && trackTFull.length===tpFull.length && bAbs!==null && bAbs!==undefined){
+      const m=String(l.t||"").match(/^(\d{4})-(\d{1,2})-(\d{1,2})\s+(\d{1,2})(?::(\d{2}))?/);
+      if(m){
+        const absH=Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+(m[5]||0))/3600000;
+        let bi=-1, bd=Infinity;
+        for(let i=0;i<trackTFull.length;i++){
+          const d=Math.abs((bAbs+(+trackTFull[i]||0))-absH);
+          if(d<bd){bd=d;bi=i;}
+        }
+        if(bd<=8) return bi;
+      }
+    }
+    if(l.lon===undefined||l.lat===undefined) return -1;
+    let bi=-1, bd=Infinity;
+    for(let i=0;i<tpFull.length;i++){
+      const d=gcDist(tpFull[i][0],tpFull[i][1],+l.lon,+l.lat);
+      if(d<bd){bd=d;bi=i;}
+    }
+    return bi;
+  }
+  function _landingInShownPath(l){
+    if(!xexCut) return true;
+    const i=_landingTrackIndex(l);
+    return i>=0 && i<tp.length;
+  }
+  const peakExcluded = !!(xexCut && h.btPk && tArr && tArr.length &&
+    isFinite(+h.btPk.t) && +h.btPk.t > (+tArr[tArr.length-1]||0));
   /* 官评路径图：每一点都替换为「该点若由业务定强得出的读数」。
      颜色与形状照旧（颜色 = 强度、形状 = 性质），只是强度换成官评序列。 */
   const vUse = offMode
@@ -29833,7 +29870,13 @@ function drawPeakTrack(h, offMode){
   const _L2 = h.basinName || "";
   const _L3 = "生命史 "+(h.lifeH/24).toFixed(1)+" 天　ACE "+h.ace.toFixed(2);
   const _R1 = "起 "+(h.born||"—");
-  const _R2 = "止 "+(h.died||"—");
+  let _pathEnd = h.died || "—";
+  if(xexCut && tArr && tArr.length && bAbs!==null && bAbs!==undefined){
+    const d=new Date((bAbs+(+tArr[tArr.length-1]||0))*3600000);
+    _pathEnd = d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+
+      String(d.getUTCDate()).padStart(2,"0")+" "+String(d.getUTCHours()).padStart(2,"0")+":00";
+  }
+  const _R2 = "止 "+_pathEnd;
   let _R3 = "";
   {
     let _ok = 0; if(offMode) for(let i=0;i<vUse.length;i++) _ok = Math.max(_ok, Math.round(vUse[i]*MS2KT));
@@ -29865,10 +29908,10 @@ function drawPeakTrack(h, offMode){
     if(p[0]<loMin) loMin=p[0]; if(p[0]>loMax) loMax=p[0];
     if(p[1]<laMin) laMin=p[1]; if(p[1]>laMax) laMax=p[1];
   }
-  /* 登陆点也纳入视野 */
+  /* 只把当前可见路径范围内的登陆点纳入视野 */
   if(h.landings && h.landings.length){
     for(const l of h.landings){
-      if(l.lon===undefined||l.lat===undefined) continue;
+      if(l.lon===undefined||l.lat===undefined || !_landingInShownPath(l)) continue;
       let lo=l.lon; if(lo-loMax>180) lo-=360; if(loMin-lo>180) lo+=360;
       if(lo<loMin) loMin=lo; if(lo>loMax) loMax=lo;
       if(l.lat<laMin) laMin=l.lat; if(l.lat>laMax) laMax=l.lat;
@@ -30106,8 +30149,6 @@ function drawPeakTrack(h, offMode){
     return false;
   }
 
-  const tArr = h.trackT, bAbs = h.bornAbsH;
-
   /* ---- 生成点 / 消散点（先画，标签优先占位）---- */
   const p0 = pts[0], pN = pts[pts.length-1];
   /* ================================================================
@@ -30133,7 +30174,8 @@ function drawPeakTrack(h, offMode){
   c.moveTo(pN[0]-5, pN[1]-5); c.lineTo(pN[0]+5, pN[1]+5);
   c.moveTo(pN[0]+5, pN[1]-5); c.lineTo(pN[0]-5, pN[1]+5);
   c.stroke();
-  placeLabel("消散 "+(trackDateLabel(bAbs, (tArr&&tArr[tArr.length-1])||0) || ""),
+  placeLabel((xexCut ? "温带前 " : "消散 ")+
+             (trackDateLabel(bAbs, (tArr&&tArr[tArr.length-1])||0) || ""),
              pN[0], pN[1], "bold 10px ui-monospace,Menlo,monospace",
              "#b6c6d4", "rgba(4,10,18,.80)");
 
@@ -30165,11 +30207,11 @@ function drawPeakTrack(h, offMode){
       pkPtOff = pts[bi]; pkKtOff = Math.round(vUse[bi]*MS2KT);
     }
   }else
-  if(h.btPk && h.btPk.lon !== undefined && h.trackT && h.trackT.length){
+  if(!peakExcluded && h.btPk && h.btPk.lon !== undefined && tArr && tArr.length){
     /* 把该报点的强度写回路径点，使这颗点的颜色 = 巅峰等级色 */
     let qi = 0, qd = Infinity;
-    for(let i=0;i<h.trackT.length;i++){
-      const d = Math.abs(h.trackT[i] - h.btPk.t);
+    for(let i=0;i<tArr.length;i++){
+      const d = Math.abs(tArr[i] - h.btPk.t);
       if(d < qd){ qd = d; qi = i; }
     }
     /* ================================================================
@@ -30182,7 +30224,7 @@ function drawPeakTrack(h, offMode){
        这就是所谓的「巅峰定位飘移」。现改为 pts[qi]，与路径点同源。 */
     if(qi < pts.length){ tp[qi][2] = h.btPk.v; pkPt = pts[qi]; }
   }
-  const snap = h.btPk || h.peakSnap;
+  const snap = peakExcluded ? null : (h.btPk || h.peakSnap);
   if(offMode && pkPtOff){
     c.save();
     tkRoundRectPath(c, pkPtOff[0], pkPtOff[1], 5.6, 3.0);
@@ -30219,10 +30261,10 @@ function drawPeakTrack(h, offMode){
 
   /* 残余环流系统已移除：不再标注复活点 */
 
-  /* ---- 登陆点 ---- */
+  /* ---- 登陆点（不计温带段时，截断范围外的点隐藏） ---- */
   if(h.landings && h.landings.length){
     for(const l of h.landings){
-      if(l.lon===undefined||l.lat===undefined) continue;
+      if(l.lon===undefined||l.lat===undefined || !_landingInShownPath(l)) continue;
       let lo=l.lon;
       while(lo - loMax > 180) lo -= 360;
       while(loMin - lo > 180) lo += 360;
@@ -31349,8 +31391,14 @@ function _drawStView(h){
      此前这里写死读 stZoom：切到路径图后标签仍显示<b>云图</b>的倍数，
      看着像「路径图缩放没反应」，实际 stTZ 已经在变。 */
   stZoomLbSet();
+  const xexBtn = document.getElementById("stXExBtn");
+  if(xexBtn){
+    const pathView = (stView==="track" || stView==="offtrack");
+    xexBtn.style.display = pathView ? "" : "none";
+    xexBtn.classList.toggle("on", stXEx);
+  }
   if(bar) bar.querySelectorAll(".chip").forEach(b=>{
-    if(b.dataset.xex){ b.classList.toggle("on", stXEx); return; }  /* 不计温带段开关自管理 */
+    if(b.dataset.xex) return;  /* 不计温带段开关由上方按视图同步 */
     const v = b.dataset.v;
     if(v === "__persp") b.classList.toggle("on", !!stPersp);
     else b.classList.toggle("on", v === stView && !stPersp);
@@ -33950,7 +33998,10 @@ function showStormReview(h){
           stXEx = !stXEx;
           b.classList.toggle("on", stXEx);
           if(stView==="track"||stView==="offtrack"){
-            try{ stPanReset(); }catch(e){}
+            /* 重新按截断后路径自动适配：清掉路径专属放大 / 平移，
+               否则旧视野仍锁在温带段的比例上，看起来像没缩小。 */
+            stTZ = 1; stTPan.x = 0; stTPan.y = 0;
+            try{ stZoomLbSet(); }catch(e){}
             try{ drawStView(h); }catch(e){}
           }
           try{ toast(stXEx?"路径图 <b>不计温带气旋段</b>（画到变性前）":"路径图 <b>计入完整路径</b>（含温带北上段）",1500); }catch(e){}
