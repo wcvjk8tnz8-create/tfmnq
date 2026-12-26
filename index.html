@@ -32713,7 +32713,7 @@ function renderWarmCorePanel(h){
   html += '<div style="font-size:12px;color:#8ecbff;margin-bottom:6px">'+
     '暖心分析 · <b style="color:#ff9a4d">由 CO₂ 吸收带重建暖心曲线，推导中心气压</b></div>';
   html += '<div style="font-size:11px;color:#6f86a3;margin-bottom:8px">'+
-    '各 CO₂ 吸收波段探测不同高度层气温（B33/B34 低层 · B35 中低层 · B36 中高层 · B24 高层），'+
+    'MODIS 6 个 CO₂ 吸收段（B24/B33/B34/B35/B36）探测不同高度层气温，'+
     '综合重建垂直暖心曲线</div>';
 
   html += '<div style="font-size:11px;color:#7fe0ff;margin:4px 0">CO₂ 吸收带增温（℃）</div>';
@@ -32764,8 +32764,10 @@ function renderWarmCorePanel(h){
   html += '<div class="wNote" style="margin-top:6px">'+
     '暖心纯度 = 0.30·结构扎实 + 0.22·眼质量 + 0.14·眼深邃 + 0.12·眼旋出'+
     ' + 0.22·环境洁净 − 0.55·冷心惩罚（最低 0.1）。'+
-    'CO₂ 各带增温为代理值（由暖心纯度与各层物理特征推导，非真实卫星数据）。'+
+    'CO₂ 各带增温为代理值（由暖心纯度与各层物理特征推导，非真实 MODIS 卫星数据）。'+
+    '数据源：Terra/Aqua MODIS 6 个 CO₂ 吸收段（B24/B33/B34/B35/B36），1 km 分辨率。'+
     '公式反算复用全站风压关系 p2vB（仅展示，不写回档案）；不摇随机数、不进 best track。'+
+    '参考：Yao et al. (2026), arXiv:2606.06408, DOI 10.5281/zenodo.22224266, CC BY 4.0。'+
     offTxt+'。</div>';
   box.innerHTML = html;
 }
