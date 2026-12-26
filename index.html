@@ -32585,7 +32585,7 @@ function initOwenPanel(h){
    口径（与全站数据同源，不新造物理量）：
      · 暖心纯度 warmQ 由眼质量/深邃/旋出/结构扎实/环境洁净/性质冷心
        综合而成（0–1）。
-     · ΔT_v = warmQ × 15 ℃
+     · ΔT_v = warmQ × 30 ℃
      · h     = warmQ × 15 km
      · CO2 各带增温由 warmQ 与各层物理特征推导（代理值，非真实卫星数据）。
    只在回顾面板呈现，与业务定强 / 官评 / Owen 式分析平行，不进 best track、
@@ -32620,17 +32620,16 @@ function warmCoreAnalysis(h){
      B36  中高层（~300-400 hPa）：眼壁上升气流
      B35  中低层（~500-600 hPa）：中层暖心
      B33/B34 低层（~800-1000 hPa）：低层入流 */
-  const dT_B24 = warmQ * 3.0 + eyeDep * 2.5;          /* ℃ */
-  const dT_B36 = warmQ * 5.0 + eyeQ * 2.0;            /* ℃ */
-  const dT_B35 = warmQ * 6.5 + sol * 1.5;             /* ℃ */
-  const dT_B33 = warmQ * 2.5 + (1-cold) * 1.0;       /* ℃ */
-  const dT_B34 = warmQ * 3.0 + (1-cold) * 1.0;       /* ℃ */
+  const dT_B24 = warmQ * 20.0 + eyeDep * 10.0;       /* ℃ */
+  const dT_B36 = warmQ * 35.0 + eyeQ * 10.0;          /* ℃ */
+  const dT_B35 = warmQ * 45.0 + sol * 10.0;           /* ℃ */
+  const dT_B33 = warmQ * 15.0 + (1-cold) * 8.0;      /* ℃ */
+  const dT_B34 = warmQ * 18.0 + (1-cold) * 8.0;      /* ℃ */
 
-  /* 气柱虚温增温 ΔT_v = 加权平均（高层权重较低，因高层增温对地面气压影响小） */
-  const dTv = clamp(0.10*dT_B24 + 0.20*dT_B36 + 0.30*dT_B35 + 0.20*dT_B33 + 0.20*dT_B34,
-                    0, 18);                             /* ℃ */
-  /* 暖心厚度 h：由暖心纯度与眼深邃度决定（强暖心系统更深厚） */
-  const hKm = clamp(warmQ * 12 + eyeDep * 3, 0, 18);   /* km */
+  /* 气柱虚温增温 ΔT_v = warmQ × 30 ℃（MOTIS 口径：积分虚温增温） */
+  const dTv = clamp(warmQ * 30, 0, 30);                /* ℃ */
+  /* 暖心厚度 h：warmQ × 15 km（强暖心系统更深厚） */
+  const hKm = clamp(warmQ * 15, 0, 18);                /* km */
   const hM  = hKm * 1000;                              /* m */
 
   /* 常数 */
