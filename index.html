@@ -1198,6 +1198,16 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
               <div class="chip" data-icon="both">对照</div>
               <div class="chip" data-icon="none">无</div>
             </div>
+          </div>
+          <div class="grp">
+            <div class="t">首个西北太平洋台风名 <span id="firstNameState" style="color:#9fb4c6;font-weight:400">随机</span></div>
+            <div class="chips" id="firstNameChips">
+              <div class="chip on" data-firstname="-1">随机</div>
+              <div class="chip" data-firstname="0">Damrey</div>
+              <div class="chip" data-firstname="92">Nepartak</div>
+              <div class="chip" data-firstname="43">Haiyan</div>
+            </div>
+          </div>
             <div id="smcyPreview" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:9px"></div>
              <div id="smcyP2Box" style="margin-top:10px">
                <div style="color:#9fb4c6;font-size:11px;margin-bottom:6px;display:flex;gap:9px;align-items:center;flex-wrap:wrap">
@@ -12262,7 +12272,10 @@ const nameIdx = {};
    ================================================================== */
 function allocName(b, len){
   /* 首次用到该洋区：随机起点（模拟「从表中某处接着用」） */
-  if(nameIdx[b] === undefined) nameIdx[b] = Math.floor(rnd()*len);
+  if(nameIdx[b] === undefined){
+    if(b === "wpac" && FIRST_WP_NAME_IDX >= 0) nameIdx[b] = FIRST_WP_NAME_IDX;
+    else nameIdx[b] = Math.floor(rnd()*len);
+  }
   const i = nameIdx[b] % len;
   nameIdx[b]++;
   return i;
@@ -19231,6 +19244,8 @@ function drawTracks(){
    造型参考热带气旋路径动画图标：中心眼点 + 两条对数螺旋臂
    ============================================================ */
 const ICON_STYLE = {cur:"smcy"};
+/* 第一个西北太平洋台风名：-1 = 随机（默认），否则为 WP 表中的起始索引 */
+let FIRST_WP_NAME_IDX = -1;
 /* ============================================================
    气旋图标：NHCSL / SMCY 1.3.0 两套位图造型
    ============================================================
@@ -34662,6 +34677,16 @@ setRenderMode(RENDER_MODE, true);   /* 初始化同步（不弹提示、不额�
 
 /* ---- 台风图标：NHCSL / SMCY / 对照 ----
    此前 #iconChips 从未绑定 onclick，所以点了没有任何反应 */
+bindChips("#firstNameChips", d=>{
+  document.querySelectorAll("#firstNameChips .chip").forEach(x=>x.classList.toggle("on", x.dataset.firstname===d.firstname));
+  FIRST_WP_NAME_IDX = parseInt(d.firstname, 10);
+  const names = {"-1":"随机", "0":"Damrey", "92":"Nepartak", "43":"Haiyan"};
+  const st = document.getElementById("firstNameState");
+  if(st) st.textContent = names[d.firstname] || "随机";
+  toast("首个西北太平洋台风名 → "+(names[d.firstname]||"随机"));
+  /* 重置已用过的 basin 名字索引，下次命名时从新起点开始 */
+  if(typeof nameIdx !== "undefined" && nameIdx.wpac !== undefined) delete nameIdx.wpac;
+});
 bindChips("#iconChips", d=>{
   document.querySelectorAll("#iconChips .chip").forEach(x=>x.classList.toggle("on", x.dataset.icon===d.icon));
   ICON_STYLE.cur = d.icon || "nhcsl";
@@ -35539,12 +35564,12 @@ document.addEventListener("click", (e)=>{
   var SKIP_RANGE={mPeak2:1,mKt2:1};           /* 手动改强度修改器：会动当前气旋，不重放 */
   var TOGGLES=['btnAuto','btnBrown','btnBurstOn','btnEnsoAuto',
                'btnExPurple','btnQuad','btnKt1000','btnVwsLifeOff','btnVwsSeason'];
-  var RADIOS=['basinChips','renderChips','iconChips'];
+  var RADIOS=['basinChips','renderChips','iconChips','firstNameChips'];
   var PRESETS=['btnLifeShort','btnLifeNorm','btnLifeLong'];
   var applying=false, restored=false, timer=0, dirty=false;
 
   function txt(el){ return (el.textContent||'').trim().replace(/\s+/g,' '); }
-  function chipVal(c){ return c.dataset.basin||c.dataset.render||c.dataset.icon||''; }
+  function chipVal(c){ return c.dataset.basin||c.dataset.render||c.dataset.icon||c.dataset.firstname||''; }
 
   function snap(){
     var box=document.querySelector(SEL); if(!box) return null;
