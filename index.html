@@ -2572,6 +2572,7 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
           <button class="chip" data-v="movie" title="路径视频：镜头跟随台风中心移动约 100 秒，整支约 2 分钟；可播放、拖动、导出 MP4">▶ 路径视频</button>
           <button class="chip" data-v="track">路径图</button>
           <button class="chip" data-v="offtrack" title="每 6h 报点换成业务定强读数：针眼台风会被系统性低估，官评峰常晚于实测峰">官评路径图</button>
+          <button class="chip" data-xex="1" title="路径图 / 官评路径图：不计入温带气旋段（只画到变性为温带气旋之前的热带 / 副热带阶段）">不计温带段</button>
           <button class="chip" data-v="fcst" title="起报于巅峰时刻：8K 卫星底图 + 连续概率锥 + 6 条集合路径 + 分时效误差圈">路径概率预报图</button>
           <button class="chip" data-v="sat">巅峰云图</button>
           <button class="chip" data-v="vis">可见光 VIS</button>
@@ -29798,6 +29799,16 @@ function tkOffSeq(h, tp){
   h.__offSeq = out;
   return out;
 }
+/* 路径图「不计温带气旋段」：开时把 tp 截断到最后一个非温带报点，
+   只画热带 / 副热带阶段。温带 = nat===XT 或 post===extratropical。
+   若整条路径都是温带（罕见），保持原样。 */
+function _cutXEx(tp){
+  if(!stXEx || !tp || !tp.length) return tp;
+  const isEx = p => (p[3]==="XT" || p[4]==="extratropical");
+  let last = -1;
+  for(let i=0;i<tp.length;i++) if(!isEx(tp[i])) last = i;
+  return last < 0 ? tp : tp.slice(0, last+1);
+}
 function drawPeakTrack(h, offMode){
   const cv = document.getElementById("stRadar"); if(!cv) return;
   const c = cv.getContext("2d"); if(!c) return;
@@ -29808,7 +29819,7 @@ function drawPeakTrack(h, offMode){
     c.fillStyle="#6f8ba3"; c.font="14px sans-serif";
     c.fillText("该气旋未记录到完整路径", 20, H/2); return;
   }
-  const tp = unwrapPath(raw);
+  let tp = _cutXEx(unwrapPath(raw));
   /* 官评路径图：每一点都替换为「该点若由业务定强得出的读数」。
      颜色与形状照旧（颜色 = 强度、形状 = 性质），只是强度换成官评序列。 */
   const vUse = offMode
@@ -31200,6 +31211,9 @@ function drawPerspCoast(c,P){
 /* ---------- 台风回顾·视图切换 ---------- */
 /* 默认展示<b>路径动画</b>：打开回顾即逐帧回放完整生命史，再切到路径图 / 云图看细节 */
 let stView = "movie";
+/* 路径图「不计入温带气旋段」开关：开时路径截断到最后一个非温带报点，
+   只画热带 / 副热带阶段，不画变性为温带气旋后的北上段。 */
+let stXEx = false;
 /* 云图视野缩放：针眼 / 极针眼在整环流视场下只有 2～6 px，
    需要<b>放大才看得清</b>；同时也支持缩小以观察整个环流与环境。
    取值 0.35（最广，约 3 倍视野）～ 3.2（最细，放大到眼壁尺度）。 */
@@ -31336,6 +31350,7 @@ function _drawStView(h){
      看着像「路径图缩放没反应」，实际 stTZ 已经在变。 */
   stZoomLbSet();
   if(bar) bar.querySelectorAll(".chip").forEach(b=>{
+    if(b.dataset.xex){ b.classList.toggle("on", stXEx); return; }  /* 不计温带段开关自管理 */
     const v = b.dataset.v;
     if(v === "__persp") b.classList.toggle("on", !!stPersp);
     else b.classList.toggle("on", v === stView && !stPersp);
@@ -33930,6 +33945,17 @@ function showStormReview(h){
            点「＋」会走到 `b.dataset.v || "wind"` —— <b>视图被切成风场图</b>，
            而且 stView 变成 wind 后 stZoomApply 走的是<b>云图</b>通道，
            路径图的 stTZ 永远不动，于是「路径图点＋没反应」。 */
+        /* 「不计温带段」开关：切换 stXEx，若当前是路径图 / 官评路径图则即时重绘 */
+        if(b.dataset.xex){
+          stXEx = !stXEx;
+          b.classList.toggle("on", stXEx);
+          if(stView==="track"||stView==="offtrack"){
+            try{ stPanReset(); }catch(e){}
+            try{ drawStView(h); }catch(e){}
+          }
+          try{ toast(stXEx?"路径图 <b>不计温带气旋段</b>（画到变性前）":"路径图 <b>计入完整路径</b>（含温带北上段）",1500); }catch(e){}
+          return;
+        }
         if(!b.dataset.v) return;
         if(_stDrawing) return;                 // 正在绘制则忽略，避免连点堆积
         const v = b.dataset.v;
