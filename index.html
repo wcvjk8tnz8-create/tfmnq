@@ -380,6 +380,23 @@ body.portrait .mbox{width:96%;max-height:82%}
 #modalList .mbox{width:min(1460px,97%);max-height:94%}
 #modalList .mbody{padding:15px 20px}
 #modalStorm .mbody{padding:15px 18px}
+/* 台风回顾 · 贴吧暖心分析（预览版 / 正式版） */
+#stWarm{margin-top:16px}
+#stWarmBody{
+  background:linear-gradient(180deg,#fff,#fff3fa)!important;
+  border:2px solid var(--moe-line)!important;border-radius:18px!important;
+  padding:13px 16px;font-size:12px;line-height:1.85;color:var(--moe-ink2)!important;
+  box-shadow:0 5px 0 rgba(255,178,214,.28)
+}
+#stWarmBody .wBig{font-size:19px;font-weight:800;color:#c2437f!important;font-family:var(--moe-font)!important}
+#stWarmBody .wKv{display:flex;flex-wrap:wrap;gap:5px 18px;margin:7px 0}
+#stWarmBody .wKv b{color:#7a3fa8!important}
+#stWarmBody .wBar{height:9px;border-radius:999px;background:#ffe4f1;overflow:hidden;margin:7px 0 3px;border:1px solid var(--moe-line)}
+#stWarmBody .wBar i{display:block;height:100%;background:linear-gradient(90deg,#ffb0d8,#ff7ab8)}
+#stWarmBody .wNote{font-size:11px;color:var(--moe-ink3)!important;line-height:1.7}
+#stWarmTabs .chip{font-size:12.5px;padding:4px 13px}
+#stWarmTabs .chip.on{background-image:linear-gradient(180deg,#e8579b,#c03a78)!important;
+  text-shadow:0 1px 2px rgba(120,20,70,.55)!important}
 /* 台风回顾 · Owen 式分析（独立气压口径） */
 #stOwen{margin-top:16px}
 #stOwenBody{
@@ -2615,13 +2632,19 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
           </div>
           <div id="stOwenBody"></div>
         </div>
-        <!-- 暖心分析：基于暖心虚温增温推导中心气压 -->
-        <div id="stWarmCore" style="margin-top:16px">
+        <!-- 贴吧暖心分析：台风吧独有口径。预览版只算 TD→实测的降压；
+             正式版按暖心纯度对实测 hPa 做 ± 修正后反推强度。 -->
+        <div id="stWarm">
           <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 8px 2px">
-            <span style="font-size:11.5px;letter-spacing:.14em;color:#7f9ab5">暖心分析
-              <span style="font-size:10.5px;letter-spacing:0;color:#7f9ab5">· 暖心虚温增温 → 中心气压 · 非官方定强</span></span>
+            <span style="font-size:11.5px;letter-spacing:.14em;color:#7f9ab5">贴吧暖心分析
+              <span style="font-size:10.5px;letter-spacing:0;color:#7f9ab5">· 台风吧独有 · 非官方定强</span></span>
+            <span style="flex:1"></span>
+            <div id="stWarmTabs" class="chips">
+              <button class="chip on" data-warm="preview">预览版</button>
+              <button class="chip" data-warm="final">正式版</button>
+            </div>
           </div>
-          <div id="stWarmCoreBody"></div>
+          <div id="stWarmBody"></div>
         </div>
         <div id="stNote" style="font-size:11.5px;color:#6f8ba3;line-height:1.6;margin-top:12px"></div>
       </div>
@@ -32522,126 +32545,157 @@ function initOwenPanel(h){
 }
 
 /* ==================================================================
-   暖心分析（Warm Core Analysis）
+   贴吧暖心分析（预览版 / 正式版）
    ------------------------------------------------------------------
-   基于静力平衡与理想气柱模型，由暖心虚温增温推导台风中心气压：
-
-     ΔP = P_env − P_c
-        = P_env [1 − exp(− g h ΔT_v / (R T_0 (T_0 + ΔT_v)))]
-
-     近似：ΔP ≈ P_env · (g / (R T_0²)) · ΔT_v · h
-
-     因此：P_c = P_env − ΔP
-
-   符号：
-     P_env  = 环境气压（P_CEIL = 1012 hPa）
-     P_c    = 台风中心气压
-     ΔT_v   = 气柱虚温增温量（由暖心程度 coreWarm 推导，0–8 ℃）
-     h      = 暖心气柱厚度（由 coreWarm 推导，0–12 km）
-     g      = 重力加速度（9.81 m/s²）
-     R      = 气体常数（287 J/(kg·K)）
-     T_0    = 参考温度（300 K）
-
-   口径（与全站数据同源，不新造物理量）：
-     · 暖心程度 coreWarm：1 = 纯暖心（热带）、0.50 = 副热带过渡、0.05 = 冷心
-     · 虚温增温 ΔT_v = coreWarm × 8 ℃
-     · 暖心厚度 h = coreWarm × 12 km（强暖心系统更深厚）
-     · 环境气压 = P_CEIL（1012 hPa）
-   只在回顾面板呈现，与业务定强 / 官评 / Owen 式分析平行，不进 best track、
-   不改 h.minP / v2pRaw；不摇随机数，同一台风反复打开结果一致。
+   台风吧独有的民间定强口径，与业务定强 / 官评平行、互不覆盖：
+   · 预览版：只对比「从 TD 起编气压降压多少」＋ 实测扫出的 hPa，
+             由该气压直接反算强度，不看眼、不看暖心。
+   · 正式版：按暖心纯度对实测 hPa 做 ± 修正
+             （纯暖心 → 实测偏保守 → 下调 hPa，更强；
+               冷心／结构散 → 实测虚低 → 上调 hPa，更弱），
+             再由修正后气压反算强度 —— 即「透过暖心分析得出台风强度」。
+   两版只写在回顾面板里，不进 best track、不改 h.peak / h.minP。
+   风压关系复用全站 v2pRaw / p2vB，故与气压图标定（蔷琵 170 kt /
+   891.7 hPa）同源；不摇随机数，同一台风反复打开结果一致。
    ================================================================== */
-function warmCoreAnalysis(h){
+function warmAnalysis(h){
   const sn = (h && h.peakSnap) || {};
-  const kt = toKt(h.peak || 0);
-  const coreWarm = clamp((h.coreWarm === undefined ? 1 : h.coreWarm), 0, 1);
-  /* 虚温增温：coreWarm 0→0℃，1→8℃ */
-  const dTv = coreWarm * 8;                        /* ℃ */
-  /* 暖心气柱厚度：coreWarm 0→0 km，1→12 km */
-  const hKm = coreWarm * 12;                       /* km */
-  const hM = hKm * 1000;                           /* m */
-  /* 常数 */
-  const g = 9.81;                                  /* m/s² */
-  const R = 287;                                    /* J/(kg·K) */
-  const T0 = 300;                                   /* K */
-  const pEnv = P_CEIL;                              /* hPa */
-  /* ΔP = P_env [1 − exp(−g h ΔT_v / (R T_0 (T_0 + ΔT_v)))] */
-  const exponent = - (g * hM * dTv) / (R * T0 * (T0 + dTv));
-  const deltaP = pEnv * (1 - Math.exp(exponent));
-  const pWC = clamp(pEnv - deltaP, P_FLOOR_ABS, 1016);
-  /* 近似公式：ΔP ≈ P_env · (g / (R T_0²)) · ΔT_v · h */
-  const deltaPapprox = pEnv * (g / (R * T0 * T0)) * dTv * hM;
-  const pWCapprox = clamp(pEnv - deltaPapprox, P_FLOOR_ABS, 1016);
-  /* 反算强度 */
-  let vWC = null;
+  const bias  = (sn.pBias === undefined ? 4.5 : sn.pBias);
+  const sizeK = sn.sizeK || 1;
+  const nature = h.nature || "TROP";
+  /* 起编气压：首个 6 小时报点（生成瞬间落的那个），缺报点则回退 */
+  const b0 = (h.bt && h.bt.length) ? h.bt[0] : null;
+  let p0 = (b0 && isFinite(b0.p)) ? b0.p
+         : (b0 ? v2pRaw(b0.v||0, bias, nature, sizeK) : P_CEIL);
+  p0 = clamp(p0, P_FLOOR_ABS, 1016);
+  /* 实测扫压 = 归档最低气压 */
+  const pm = clamp((isFinite(h.minP) ? h.minP : v2pRaw(h.peak||0, bias, nature, sizeK)),
+                   P_FLOOR_ABS, 1016);
+  const drop = Math.max(0, p0 - pm);
+  const days = Math.max(0.25, (h.lifeH||24)/24);
+  const rate = drop/days;
+  /* 气压 → 强度：与全站同一条风压关系，封顶 194 kt。
+     P_BANDS 相邻等级区间有意重叠，同一气压会对应多个风速 ——
+     不消歧会把 115 kt / 960 hPa 反算成 96 kt。
+     预览版以实测巅峰为基准、正式版以预览定强为基准，气压变化后沿同一条
+     曲线连续反解，不跳到重叠区另一分支 —— 这样「下调 hPa → 更强 /
+     上调 → 更弱」的方向才不会被区间重叠反过来。 */
+  const realV = toKt(h.peak||0);
+  const vOf = function(p, hint){
+    const kt = p2vB(clamp(p,P_FLOOR_ABS,1016), bias, sizeK, hint);
+    return Math.min(194, Math.round(kt*MS2KT));
+  };
+  const vPrev = vOf(pm, realV);
+
+  /* ---- 暖心纯度：眼质量 / 眼深邃 / 眼旋出 / 结构扎实 / 环境洁净 / 性质 ---- */
+  let sol = 0.5;
   try{
-    vWC = Math.min(194, Math.round(p2vB(pWC, (sn.pBias===undefined?4.5:sn.pBias),
-                                         sn.sizeK||1, kt)*MS2KT));
+    sol = clamp(structSolidity({
+      eyeQ:sn.eyeQ||0, eyeDepth:sn.eyeDepth||0,
+      eyeCollK:sn.eyeCollK||0, eyeBandK:sn.eyeBandK||0,
+      tumor:sn.tumor, erc:sn.erc||0, shearMag:sn.shearMag||0,
+      exposeK:sn.exposeK||0, dryK:sn.dryK||0 }), 0, 1);
   }catch(e){}
-  const pReal = clamp((h.minP !== null && h.minP !== undefined && isFinite(h.minP) && +h.minP > 0)
-                      ? +h.minP
-                      : v2pRaw(h.peak||0, (sn.pBias===undefined?4.5:sn.pBias),
-                               h.nature||"TROP", sn.sizeK||1), P_FLOOR_ABS, 1016);
+  const eyeQ    = clamp(sn.eyeQ||0, 0, 1);
+  const eyeDep  = clamp(sn.eyeDepth||0, 0, 1);
+  const eyeForm = clamp((sn.eyeForm===undefined) ? ((sn.eye||0)>0?1:0) : sn.eyeForm, 0, 1);
+  const env = clamp(1 - (clamp((sn.shearMag||0)/20,0,1)
+                       + clamp((sn.exposeK||0)/0.50,0,1)
+                       + clamp((sn.dryK||0)/0.45,0,1))/3, 0, 1);
+  const COLD = {TROP:0, WV:0.45, MD:0.55, SS:0.62, SD:0.72, CV:0.90, XT:1};
+  const cold = (COLD[nature]===undefined ? 0.5 : COLD[nature]);
+  const warmQ = clamp(0.30*sol + 0.22*eyeQ + 0.14*eyeDep + 0.12*eyeForm
+                    + 0.22*env - 0.55*cold, 0, 1);
+  /* 正式版气压修正：0.52 为「实测刚好可信」中线 */
+  let dP = clamp((0.52 - warmQ)*34, -16, 16);
+  const dia = sn.eyeDiaKm || (sn.eye||0)*2 || 0;
+  let eyeAdj = 0, fx = null;
+  try{ fx = eyeFixQ(dia); }catch(e){}
+  if(dia>0 && dia<15.5)        eyeAdj = -2.5;   // 针眼常被低估 → 再压低
+  else if(dia>80)              eyeAdj = +2.5;   // 超大眼常高估 → 抬高
+  else if(dia>=30 && dia<=60)  eyeAdj = -1.0;   // 最可靠眼型 → 小幅下调
+  dP = Math.round(clamp(dP+eyeAdj, -18, 18)*10)/10;
+  const pFin = clamp(pm + dP, P_FLOOR_ABS, 1016);
+  const vFin = vOf(pFin, vPrev);
+
+  const why = [];
+  why.push("结构扎实 "+(sol*100).toFixed(0)+"% · 眼质量 "+(eyeQ*100).toFixed(0)+"%");
+  if(eyeForm < 0.9) why.push("眼尚未完全旋出（"+(eyeForm*100).toFixed(0)+"%）");
+  if(env < 0.9) why.push("切变／干空气／中心暴露削弱暖心");
+  if(cold > 0) why.push(nature+" "+(cold>0.8?"冷心":"半冷心")+"，暖心不纯");
+  if(eyeAdj !== 0 && fx) why.push(fx.cls+"定强分歧补 "+(eyeAdj>0?"+":"")+eyeAdj+" hPa");
+  if(warmQ >= 0.70) why.push("暖心纯净、眼壁闭合，实测扫压偏保守");
+  if(!why.length) why.push("形态与环境均支持纯暖心");
+
+  /* 官评只取已归档的缓存值（由 histOfficialAll 写入，与列表／年鉴同源）；
+     不在这里重跑定强链 —— 暖心分析是独立口径，不该触发 ADT / 德沃扎克重算。
+     旧条目没有缓存时就不显示这一项，宁缺勿造。 */
   const offKt = (isFinite(h.officialKt) && h.officialKt > 0) ? h.officialKt : null;
-  return {pEnv:pEnv, dTv:dTv, hKm:hKm, coreWarm:coreWarm, kt:kt,
-          exponent:exponent, deltaP:deltaP, deltaPapprox:deltaPapprox,
-          pWC:pWC, pWCapprox:pWCapprox, vWC:vWC, pReal:pReal, offKt:offKt,
-          realKt:toKt(h.peak||0)};
+  return {p0:p0, pm:pm, drop:drop, rate:rate, vPrev:vPrev,
+          warmQ:warmQ, sol:sol, dP:dP, pFin:pFin, vFin:vFin,
+          why:why, realKt:toKt(h.peak||0), offKt:offKt,
+          nature:nature, eyeCls:(fx?fx.cls:"—")};
 }
-function renderWarmCorePanel(h){
-  const box = document.getElementById("stWarmCoreBody");
-  if(!box) return;
-  const o = warmCoreAnalysis(h), f = n => n.toFixed(2);
-  const f1 = n => n.toFixed(1);
-  let html = '';
-  html += '<div>暖心分析 · <b>由暖心虚温增温推导中心气压</b>　'+
-          '<span style="font-size:11px">与实测扫压、官评、Owen 式分析平行，互不覆盖</span></div>';
-  html += '<div class="wFormula">ΔP = P_env [1 − exp(−g h ΔT_v / (R T_0 (T_0 + ΔT_v)))]'+
-          '　≈　P_env · (g / (R T_0²)) · ΔT_v · h　→　P_c = P_env − ΔP</div>';
-  html += '<div class="wKv">'+
-          '<span>环境气压 <b>'+f1(o.pEnv)+' hPa</b></span>'+
-          '<span>暖心程度 <b>'+f1(o.coreWarm)+'</b></span>'+
-          '<span>虚温增温 ΔT_v <b>'+f1(o.dTv)+' ℃</b></span>'+
-          '<span>暖心厚度 h <b>'+f1(o.hKm)+' km</b></span>'+
-          '</div>';
-  /* 逐项参数 */
-  html += '<div style="margin-top:8px;font-size:11.5px;color:#7f9ab5">计算过程</div>';
-  const terms = [["虚温增温 ΔT_v", o.dTv+" ℃"],
-                 ["暖心厚度 h", o.hKm+" km"],
-                 ["指数 −g h ΔT_v/(R T_0(T_0+ΔT_v))", o.exponent.toFixed(6)],
-                 ["气压降低 ΔP（精确）", f1(o.deltaP)+" hPa"],
-                 ["气压降低 ΔP（近似）", f1(o.deltaPapprox)+" hPa"]];
-  html += '<div class="wKv" style="flex-direction:column;gap:3px">';
-  terms.forEach(([nm,v])=>{
-    html += '<span style="font-size:11.5px">'+nm+' = <b>'+v+'</b></span>';
+
+let _warmH = null, _warmTab = "preview";
+function renderWarmPanel(h, tab){
+  const box = document.getElementById("stWarmBody");
+  if(!box || !h) return;
+  const w = warmAnalysis(h);
+  const f1 = function(n){ return n.toFixed(1); };
+  const cat = function(k){ try{ return sshwsCat(k).k; }catch(e){ return "—"; } };
+  const kv = function(items){
+    return '<div class="wKv">'+items.map(function(x){
+      return '<span>'+x[0]+' <b>'+x[1]+'</b></span>'; }).join('')+'</div>';
+  };
+  document.querySelectorAll("#stWarmTabs .chip").forEach(function(b){
+    if(b.classList) b.classList.toggle("on", b.dataset.warm===tab);
   });
-  html += '</div>';
-  const diff = o.pWC - o.pReal;
-  html += '<div style="margin-top:10px">暖心气压 <span class="wBig">'+f1(o.pWC)+' hPa</span>'+
-          '　<span style="font-size:11px">（精确公式）</span></div>';
-  html += '<div class="wBar"><i style="width:'+
-          clamp((1016-o.pWC)/(1016-P_FLOOR_ABS)*100,3,100).toFixed(1)+'%"></i></div>';
-  html += '<div class="wNote">气压条以 1016 hPa 为 0%、'+P_FLOOR_ABS+' hPa 为满格；'+
-          '近似公式结果 '+f1(o.pWCapprox)+' hPa</div>';
-  html += '<div class="wKv" style="margin-top:6px">'+
-          '<span>实测最低气压 <b>'+f1(o.pReal)+' hPa</b></span>'+
-          '<span>与实测差 <b>'+(diff>0?"+":"")+f1(diff)+' hPa</b></span>'+
-          '<span>公式反算强度 <b>'+(o.vWC===null?"—":o.vWC+" kt")+'</b></span>'+
-          '<span>实测巅峰 <b>'+f1(o.realKt)+' kt</b></span>'+
-          '</div>';
-  const offTxt = (o.offKt===null) ? "" : "；官评 "+f1(o.offKt)+" kt";
-  html += '<div class="wNote" style="margin-top:6px">暖心程度 coreWarm 由气旋性质与结构决定：'+
-    '热带=1.0、副热带过渡=0.5、温带/冷涡=0.05。'+
-    '虚温增温 ΔT_v = coreWarm × 8℃，暖心厚度 h = coreWarm × 12 km。'+
-    '公式反算复用全站风压关系 p2vB（仅展示，不写回档案）；不摇随机数、不进 best track。'+
-    offTxt+'。</div>';
+  let html = "";
+  if(tab !== "final"){
+    html += '<div>预览版 · <b>只算降压，不看暖心</b>　<span style="font-size:11px">先按实测扫压给个初值，正式版可能再压下去或抬上来</span></div>';
+    html += kv([["TD 起编气压", f1(w.p0)+" hPa"], ["实测扫压", f1(w.pm)+" hPa"],
+                ["累计降压", '<span style="color:#e0519b">−'+f1(w.drop)+" hPa</span>"],
+                ["平均降压", f1(w.rate)+" hPa/天"]]);
+    html += '<div class="wBar"><i style="width:'+clamp(w.drop/130*100,3,100).toFixed(1)+'%"></i></div>';
+    html += '<div class="wNote">降压条以 130 hPa 为满格（扰动 1012 → 超顶超约 890 的量级）</div>';
+    html += '<div style="margin-top:9px">预览定强 <span class="wBig">'+w.vPrev+' kt</span> · '+cat(w.vPrev)
+          + '　<span style="font-size:11px">由实测扫压直接反算（风压关系，未做暖心修正）</span></div>';
+    html += '<div class="wNote" style="margin-top:7px">吧友备注：起编取首个 6 小时报点，实测扫压取归档最低气压；'
+          + '此版不看眼、不看暖心，只认「压了多少」。</div>';
+  } else {
+    const dAbs = f1(Math.abs(w.dP));
+    const dir = w.dP < -0.05 ? '<span style="color:#2f8fd0;font-weight:800">下调 '+dAbs+' hPa</span>'
+              : w.dP > 0.05 ? '<span style="color:#e06a20;font-weight:800">上调 +'+dAbs+' hPa</span>'
+              : '<span>持平（实测可信）</span>';
+    html += '<div>正式版 · <b>暖心分析</b>　<span style="font-size:11px">透过暖心结构修订实测气压，再反推强度</span></div>';
+    html += '<div style="margin:7px 0">暖心纯度 <span class="wBig">'+(w.warmQ*100).toFixed(0)+'%</span>　·　'
+          + (w.warmQ>=0.7 ? "纯暖心、结构扎实" : w.warmQ>=0.45 ? "暖心一般、存在分歧" : "暖心不纯／偏冷心")+'</div>';
+    html += '<div class="wBar"><i style="width:'+clamp(w.warmQ*100,2,100).toFixed(1)+'%"></i></div>';
+    html += '<div class="wNote">依据：'+w.why.join('；')+'</div>';
+    html += '<div style="margin-top:9px">实测扫压 <b>'+f1(w.pm)+' hPa</b> → 暖心修正 '+dir
+          + ' → <b style="color:#c2437f">'+f1(w.pFin)+' hPa</b></div>';
+    html += '<div style="margin-top:7px">暖心定强 <span class="wBig">'+w.vFin+' kt</span> · '+cat(w.vFin)
+          + '　<span style="font-size:11px">（修正后气压反算，封顶 194 kt）</span></div>';
+    html += kv([["预览版", w.vPrev+" kt"], ["实测巅峰", w.realKt+" kt"],
+                ["暖心定强", w.vFin+" kt"],
+                ["较预览", (w.vFin-w.vPrev>0?"+":"")+(w.vFin-w.vPrev)+" kt"]]);
+    const diff = w.vFin - w.realKt;
+    const offTxt = (w.offKt===null) ? ""
+      : "；与官评 "+(w.vFin-w.offKt>0?"+":"")+(w.vFin-w.offKt)+" kt";
+    html += '<div class="wNote" style="margin-top:6px">与实测巅峰相差 '+(diff>0?"+":"")+diff+' kt'+offTxt
+          + '。　贴吧独有口径，非业务定强，不进 best track、不改档案数值。</div>';
+  }
   box.innerHTML = html;
 }
-function initWarmCorePanel(h){
-  try{ renderWarmCorePanel(h); }catch(e){
-    const box=document.getElementById("stWarmCoreBody");
-    if(box) box.innerHTML='<div class="wNote">该档案缺少巅峰快照，无法计算暖心分析。</div>';
-  }
+function initWarmPanel(h){
+  _warmH = h; _warmTab = "preview";
+  document.querySelectorAll("#stWarmTabs .chip").forEach(function(b){
+    b.onclick = function(){ _warmTab = b.dataset.warm || "preview"; renderWarmPanel(_warmH, _warmTab); };
+  });
+  renderWarmPanel(h, _warmTab);
 }
+
 
 /* ==================================================================
    台风回顾 · 路径动画（Cyclone Tracks 式回放）
@@ -33823,7 +33877,7 @@ function showStormReview(h){
   }
   /* Owen 式分析：按公式逐项合成气压 */
   try{ initOwenPanel(h); }catch(e){}
-  try{ initWarmCorePanel(h); }catch(e){}
+  try{ initWarmPanel(h); }catch(e){}
   openModal("modalStorm");
 }
 
