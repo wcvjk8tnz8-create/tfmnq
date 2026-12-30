@@ -1195,8 +1195,8 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
             <div class="hint" style="margin-top:8px">
               <b>云图渲染</b>：卫星底图＋真实云系＋三圈风圈＋风场粒子＋图标。<br>
               <b>纯图标</b>：隐藏云系、风圈、风眼白圈、风场粒子与海温／风切色块，
-              连同预报虚线／不确定性锥也收起，只留底图、经纬网、实况路径、
-              城市、图标与标签 —— 风季动画的干净画法。
+              保留底图、实况路径、城市与图标；开启「路径」和「预报」图层时，
+              同样显示预报虚线和不确定性锥。
               回顾面板的巅峰云图／IR／气压图仍可单独查看，控制台也可设
               <code>RENDER_MODE="icon"</code>。
             </div>
@@ -19242,7 +19242,7 @@ function drawTracks(){
       }
     }
     /* 预报 */
-    if(layers.forecast && !(typeof RENDER_MODE!=="undefined" && RENDER_MODE==="icon") && !s.dead && s.v>=17.2){
+    if(layers.forecast && !s.dead && s.v>=17.2){
       const fc = s.forecast(78);
       const kpp = kmPerPx();
       ctx.setLineDash([7,6]); ctx.lineWidth=1.6;
