@@ -1,0 +1,16 @@
+// Node only. Regression snapshots are constructed, except TD: first 24 h, seed 7833. Not observed storms.
+const assert=require('node:assert/strict'), game=require('./helpers/game-vm.cjs').loadGame()();
+const sets=require('./fixtures/ir-snapshots.json'),big=sets['large-eye-control'],weak=sets['weak-ts'];
+game(`function verifyScene(s){const g0=stormGeom(s,800,800);g0.rmax=g0.R34*1.62;const g=satShapeGeom(s,Object.assign({},g0,satEyeGeom(s,g0),{eye:g0.eye||0}));const b=convBurstOf(s,g); Object.assign(g,{burstGrade:b.grade,burstK:b.k,eyeFillK:b.eyeFillK,irReadProduct:true});return g;}
+function qArea(g,lo,hi,nr=12,na=32){const t=[];let ncld=0,n80=0,n90=0,min=99,sum=0;for(let j=0;j<nr;j++){const r=Math.sqrt(lo*lo+(hi*hi-lo*lo)*(j+.5)/nr);for(let i=0;i<na;i++){const a=(i+.5)*TAU/na,dx=r*Math.cos(a),dy=r*Math.sin(a),cl=irSceneCloud(r,a,dx,dy,g);const sig=cl>.015?satCloudSignal(r,a,g,cl):0;const T=cl>.015?irSceneTemp(r,dx,dy,g,cl,sig,g.irCold):28;ncld+=cl>.015;n80+=T<=-80;n90+=T<=-90;sum+=T;min=Math.min(min,T);if(i===0&&j===1 && Math.abs(T-tbbAt(r,a,g))>1e-7)throw Error('unmatched diagnostic TBB');}}return {n:nr*na,cld:ncld,n80,n90,min:+min.toFixed(2),avg:+(sum/(nr*na)).toFixed(2)}}
+function stats(s){const g=verifyScene(s);return {kt:g.vmax,eye:s.eyeDiaKm,wall:qArea(g,g.eye?Math.max(1.05*g.eye,.75*g.rmw):0,Math.max(1.65*g.rmw,1.7*g.eye)),core:qArea(g,0,.65*g.R34),eyeCore:g.eye?qArea(g,0,.65*g.eye,4,24):null,outer:qArea(g,1.05*g.R34,1.5*g.R34)}}`);
+assert.deepEqual(Array.from(game(`[-79.99,-80,-89.99,-90,-90.1].map(irColdClass)`)),['','VCDG','VCDG','ECDG','ECDG']);
+const r={};for(const [id,s] of Object.entries({TD:sets.td,TS:weak,TS2:{...weak,kt:60,v:60/1.94384,cloudSeed:123},C1:sets['medium-typhoon'],small:{...big,kt:155,v:155/1.94384,eye:7,eyeDiaKm:14,cloudSeed:773},large:{...big,kt:155,v:155/1.94384,cloudSeed:773},south:{...big,kt:160,v:160/1.94384,eye:7,eyeDiaKm:14,lat:-18,lon:175,cloudSeed:773}})){r[id]=game('stats('+JSON.stringify(s)+')',70000);console.log(id,JSON.stringify(r[id]));}
+assert(r.TS.core.n80>0&&r.TS2.core.n80>0);assert(r.TD.core.n80===0);assert(r.large.wall.n80>0&&r.large.wall.n80<r.small.wall.n80&&r.large.wall.n80<.45*r.large.wall.n);assert(r.large.wall.avg>r.small.wall.avg);assert(r.south.wall.n90>0&&r.south.wall.n90<.45*r.south.wall.n);for(const v of Object.values(r)){assert(v.outer.n80===0);if(v.eyeCore)assert(!v.eyeCore.n80)}console.log('PASS TS, matched eyes, outer, thresholds and true temperatures');// 36 independent model configurations; test whether eligible existing convection actually reaches the cold band.
+const sweep=game(`(()=>{const sn=${JSON.stringify(weak)}, count={n:0,vcdg:0,empty:0};const rng=_seed;
+for(const w of [34,48,63])for(let k=0;k<12;k++){
+ const g=verifyScene({...sn,kt:w,v:w/MS2KT,cloudSeed:k*43+5,lon:110+k*5,lat:14+k/2,org:0.35+0.04*k});let min=100;count.n++;
+ for(const b of g.irScene.cells){for(const f of [.0,.14,-.14]){const x=b.x+f/b.ri,y=b.y+f/b.ti,rr=Math.hypot(x,y),ang=Math.atan2(y,x);min=Math.min(min,irTempAt(rr,ang,g));if(irLocalTb(28,rr,x,y,g,0)!==28)count.empty++;}}
+ if(min<=-80)count.vcdg++;
+}if(_seed!==rng)throw Error('render consumed simulation RNG');return count;})()`);
+assert.equal(sweep.empty,0);assert.ok(sweep.vcdg>=sweep.n*.75);console.log('Seed sweep:',JSON.stringify(sweep));

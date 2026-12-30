@@ -1,0 +1,21 @@
+// Local only: inspect the actual player / canvas calls; do not play audio.
+'use strict';
+const assert=require('node:assert/strict'),run=require('./helpers/game-vm.cjs').loadGame()();
+const js=s=>JSON.parse(JSON.stringify(run(s)));
+assert.deepEqual(js(`[25,33.99,34,63.99,64,83,96,113,137,164.99,165].map(v=>smcyLandfallKey(v,'TROP'))`),[null,null,'TS','TS','C1','C2','C3','C4','C5','C5','C6']);
+assert.deepEqual(js(`['XT','MD','SS','SD','CV','WV'].map(n=>smcyLandfallKey(100,n))`),Array(6).fill(null));
+assert.deepEqual(js(`[24,25,34,64,83,96,113,137,170].map(v=>smcyLandingMarkerKey(v,'TROP'))`),[null,'TD','TS','C1','C2','C3','C4','C5','C5']);
+assert.equal(run(`smcyLandingMarkerKey(140,null)`),null);
+assert.deepEqual(js(`Object.keys(SMCY_LF_MARKERS).sort()`),['C1','C2','C3','C4','C5','TD','TS']);
+assert.deepEqual(js(`[-1,0,125,499.99,500,600].map(age=>smcyFrameAt(age,30,1000/60,false))`),[-1,0,7,29,-1,-1]);
+assert.deepEqual(js(`[0,99,100,3700,3800].map(t=>smcyFrameAt(t,37,100,true))`),[0,0,1,0,1]);
+assert.deepEqual(js(`(()=>{let calls=[];const im={naturalWidth:4*192};smcyAtlasDraw({drawImage:(img,...a)=>calls.push(a)},im,8,4,500,12,23,100,100);return calls[0]})()`),[192,192,192,192,12,23,100,100]);
+run(`let audioLog=[];for(const k of ['weak1','sweep2','crit1','crit2','warning'])SND_FX_POOL[k]={pause(){},play(){audioLog.push(k)}};
+SND_ON=true;playSnd('weak1');playSnd('crit1');playSnd('crit2');playSnd('sweep2');playSnd('warning');playSnd('warning')`);
+assert.deepEqual(js('audioLog'),['weak1','crit1','warning']);
+run(`SND_ON=false;playSnd('cri');`);assert.equal(run('audioLog.length'),3);
+assert.equal(run(`satIRThinCover(0,0,100,0)`),0);assert.equal(run(`satIRThinCover(.5,1,100,0)`),0);assert.ok(run(`satIRThinCover(.04,.005,100,0)>0.15`));assert.equal(run(`satIRThinCover(.2,0,3,20)`),0);
+assert.deepEqual(js(`[-79.999,-80,-89.999,-90,-94].map(dvShadeOf)`),['CDG','VCDG','VCDG','ECDG','ECDG']);
+assert.deepEqual(js(`stProdLUT('irbd',-80)`),js(`irGrayRGB(-80)`));assert.notDeepEqual(js(`bdColor(-90)`),js(`bdColor(-80)`));assert.deepEqual(js(`nrlColor(-90)`),[255,255,255]);
+assert.deepEqual(js(`(()=>{const lib=ICON_IMG['smcy:C3'];lib.complete=true;lib.naturalWidth=208;lib.naturalHeight=208;const old=smcyFrame;smcyFrame=()=>({width:208,height:208});let x=[],ops=[];const ctx={save(){x.push(1)},restore(){x.pop()},translate(){},beginPath(){},arc(){},clip(){},rotate(){},scale(a,b){ops.push([x.length,a,b])},drawImage(){ops.push(['draw',x.length])}};try{drawIconBitmap(ctx,0,0,22,105/MS2KT,'smcy',-1,1,'TROP','wpac',null,0)}finally{smcyFrame=old}return ops})()`),[[2,-1,1],['draw',2],['draw',2]]);
+console.log('PASS: landfall bands and fallback, asset clock, independent sound lanes, IR edges, southern outer-arm only.');
