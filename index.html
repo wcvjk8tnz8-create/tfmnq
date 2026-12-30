@@ -14989,7 +14989,11 @@ class Storm{
   rainRateAt(d){
     const sst = sstAt(this.lon, this.lat);
     let peak = 2.6 + 0.62*this.v;                     // mm/h，随强度增高但有饱和
-    peak *= 0.70 + 0.30*clamp((sst-23)/9, 0, 1.5);    // 水汽：暖洋面雨更强
+    const oceanMoistK = 0.70 + 0.30*clamp((sst-23)/9, 0, 1.5);
+    const rainKt = Math.round(this.v * MS2KT);
+    // 游戏设定：热带风暴阶段始终富水汽；仅作用于雨强，不直接改动灾损倍率。
+    const wetTS = this.nature === "TROP" && rainKt >= 34 && rainKt < 64;
+    peak *= wetTS ? Math.max(1.25, oceanMoistK) : oceanMoistK;
     /* 性质：季风低压以持续暴雨著称；温带气旋锋面雨带广；副热带对流弱 */
     peak *= ({MD:1.80, XT:1.28, SS:0.82, SD:0.88, CV:0.72, TROP:1.0})[this.nature] || 1;
     /* 有眼的热带气旋：眼壁雨强最大、眼内几乎无雨，外围有螺旋雨带；
