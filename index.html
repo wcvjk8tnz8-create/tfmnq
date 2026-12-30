@@ -17751,7 +17751,7 @@ class Storm{
       /* 温带气旋影响范围远大于热带气旋，判定半径放宽 */
       if(d < reach + 260){
         const h = this.cityHits[c.n] || (this.cityHits[c.n] = {minD:1e9, v:0, done:false, rain:0});
-        if(d < h.minD){ h.minD = d; h.v = this.v; }
+        if(d < h.minD){ h.minD = d; h.v = this.v; h.closestNat = this.nature; }
         h.curD = d;
         /* ================================================================
            记录该城市<b>实际经历到的峰值阵风</b>与当时的风圈尺度
@@ -17768,7 +17768,7 @@ class Storm{
           const gNow = this.gustAt(d);
           if(gNow > (h.gust || 0)){
             h.gust = gNow;
-            h.gustV = this.v;
+            h.gustV = this.v; h.gustNat = this.nature;
             h.spd   = this.moveSpd;
             h.r34 = this.r34; h.r50 = this.r50; h.r64 = this.r64;
             h.gustD = d;
@@ -21885,7 +21885,7 @@ function remoteMoistureTick(s, dt){
     /* 城市若尚未进入气旋风圈，也要建立命中记录（远程降雨同样致灾） */
     let h = s.cityHits[c.n];
     if(!h){ h = s.cityHits[c.n] = {minD:1e9, v:0, done:false, rain:0, rainRemote:0};
-            h.minD = gcDist(s.lon, s.lat, c.lon, c.lat); h.v = s.v; }
+            h.minD = gcDist(s.lon, s.lat, c.lon, c.lat); h.v = s.v; h.closestNat = s.nature; }
     if(h.rainRemote === undefined) h.rainRemote = 0;
     /* ================================================================
        通道维持效率随<b>累积雨量</b>衰减
@@ -22369,6 +22369,18 @@ function dmgCatK(vSus){
   }
   return DMG_CAT_Y[DMG_CAT_Y.length-1];
 }
+// 按受灾城市所经历的中心持续风判级，不按局地阵风或全生命史巅峰。
+function impactBandK(s,h){
+  const useGust = h.gustV > 0 && h.gustV >= (h.v||0);
+  const v = useGust ? h.gustV : (h.v || s.v || 0);
+  const nat = (useGust ? h.gustNat : h.closestNat) || s.nature;
+  const kt = Math.round(v * MS2KT);
+  return nat === "TROP" && kt >= 34 && kt <= 82 ? 2 : 1;
+}
+// 用当地累计降雨衡量实际落地的水汽；雨量和结构松散度须同时偏高才加重洪灾。
+function wetLooseFloodK(mm,solidity){
+  return 1 + 0.65 * (1-clamp(solidity,0,1)) * clamp((mm-130)/330,0,1);
+}
 function settleCity(s, c, h, boost){
   const xt = (s.nature === "XT");
   /* 香港：风球自动发布（无论是否开启自动预警） */
@@ -22407,7 +22419,6 @@ function settleCity(s, c, h, boost){
                 : (typeof structSolidity === "function" ? structSolidity(s) : 1);
   const _solidQc = clamp(_solidQ, 0, 1);
   const _looseKW = 1 + (1 - _solidQc) * DMG_LOOSE_GAIN;          // 风灾
-  const _looseKF = 1 + (1 - _solidQc) * (DMG_LOOSE_GAIN * 1.30); // 洪涝（雨带铺开影响更大）
   h.solidQ = _solidQc; h.looseK = _looseKW;
   const rain = h.rain || 0;
   const windHit = vAt >= (xt ? 10 : 12);
@@ -22580,7 +22591,9 @@ function settleCity(s, c, h, boost){
     floodRemote = floodOf(rainR);
     /* 远程输送叠加地形抬升，量级可远超本地降雨（郑州 720 型） */
     if(rainR > 0 && h.remoteOro) floodRemote *= 1.25;
-    floodLoss = (floodDirect + floodRemote) * _looseKF;
+    const wetLooseK = wetLooseFloodK(rain, _solidQc);
+    floodDirect *= wetLooseK; floodRemote *= wetLooseK;
+    floodLoss = floodDirect + floodRemote;
   }
   /* ---- 预警：降低损失但无法完全避免 ----
      分灾种效率不同：人员撤离对风暴潮最有效，对洪涝（暴雨 / 山洪）效果最有限 */
@@ -22657,7 +22670,7 @@ function settleCity(s, c, h, boost){
   const _vnLinfa = (typeof regionLossK === "function"
       && regionLossK(c) === REGION_LOSS_K.VN && rain >= 130);
   if(_vnLinfa) lossFloor = Math.max(lossFloor, 0.45);
-  const lossK = lossFloor + (1 - lossFloor)*Math.pow(clamp((ktNow - 64)/35, 0, 1), 2);
+  const lossK = impactBandK(s,h) * (lossFloor + (1 - lossFloor)*Math.pow(clamp((ktNow - 64)/35, 0, 1), 2));
   /* 北大西洋辖区：按受灾城市落点加成，分灾种、随强度渐进。
      放在这里是为了让 loss / saved / lossDirect / lossTotal / season.loss /
      cityLoss 等所有下游账目自动同源，不出现「面板涨了、除名没涨」。 */
