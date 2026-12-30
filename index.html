@@ -1150,7 +1150,7 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
               达 C4 时纬度接近 <b>45°N</b>；浣熊 <b>40°N</b> 仍达 C4（两者同级）
             </div>
             <div class="row"><label>副高强度</label><input type="range" id="sHigh" min="0.4" max="1.6" step="0.05" value="1"><span class="val" id="vHigh">1.00×</span></div>
-            <div class="hint" style="margin-top:6px">副高并非整块：每月随机出现 <b>断裂缺口</b>（持续 3–6 天），台风走到缺口会提前北上转向；副高越强越不容易破洞。<br>引导气流同样每月重掷：短波槽脊让偏东气流时强时弱，还可能形成 <b>鞍形场（弱引导区）</b>，台风滞留绕出小回环；槽过、越过脊线后即被 <b>西风带急流拽走</b>，沿风暴轴拉成一道东北向长斜线（控制台 <code>STEER_WANDER_ON=false</code> 可对照平滑路径）。<br><b>垂直风切变同样是随机的</b>：每月重掷高空冷涡／短波槽带来的强切变带，位置、时段、强度、生命史都不固定；撞上的台风会被切离深对流、LLCC 裸露，<b>在海上也能减弱到 0 kt 消散</b>（控制台 <code>VWS_RANDOM_ON=false</code> 可对照纯气候态切变）。<b>冬季和春季的风切变很大</b>：有独立的切变事件生命史（120–240 h），冬春急流南压时基础切变最高 1.8×。</div>
+            <div class="hint" style="margin-top:6px">副高并非整块：每月随机出现 <b>断裂缺口</b>（持续 3–6 天），台风走到缺口会提前北上转向；副高越强越不容易破洞。<br>引导气流同样每月重掷：短波槽脊让偏东气流时强时弱，还可能形成 <b>鞍形场（弱引导区）</b>，台风滞留绕出小回环；槽过、越过脊线后即被 <b>西风带急流拽走</b>，沿风暴轴拉成一道东北向长斜线（控制台 <code>STEER_WANDER_ON=false</code> 可对照平滑路径）。<br><b>垂直风切变同样是随机的</b>：每月重掷高空冷涡／短波槽带来的强切变带，位置、时段、强度、生命史都不固定；多数热带风暴仍有云层覆盖中心；持续大风切才可能让深对流偏到下切侧、露出低层中心，<b>在海上也能减弱到 0 kt 消散</b>（控制台 <code>VWS_RANDOM_ON=false</code> 可对照纯气候态切变）。<b>冬季和春季的风切变很大</b>：有独立的切变事件生命史（120–240 h），冬春急流南压时基础切变最高 1.8×。</div>
             <div class="row"><label>引导气流</label><input type="range" id="sSteer" min="0.3" max="1.8" step="0.05" value="1"><span class="val" id="vSteer">1.00×</span></div>
             <div class="row"><label>极端潜能</label><input type="range" id="sPot" min="0.7" max="1.8" step="0.02" value="1.25"><span class="val" id="vPot">1.25×</span></div>
         <div class="row"><label>自然影响</label><input type="range" id="sNat" min="0" max="1" step="0.05" value="0.40"><span class="val" id="vNat">0.40</span></div>
@@ -9850,7 +9850,7 @@ function structSolidity(s){
              * (s.tumor ? 0.30 : 1)                            // 无肿瘤
              * (s.erc > 0 ? 0.45 : 1);                         // 非置换期
   const qEnv = clamp(1 - (s.shearMag || 0)/20, 0, 1)
-             * clamp(1 - (s.exposeK  || 0)/0.50, 0, 1)
+             * clamp(1 - (s._envDamageK ?? s.exposeK ?? 0)/0.50, 0, 1)
              * clamp(1 - (s.dryK     || 0)/0.45, 0, 1);
   return clamp(0.30*qEye + 0.26*qDep + 0.22*pure + 0.22*qEnv, 0, 1);
 }
@@ -10936,7 +10936,7 @@ function shearVecAt(lon, lat, tH){
   /* 归一化到 shearAt 的标量：只取方向，强度仍由既有体系决定 */
   const raw = Math.hypot(u, v);
   const mag = shearAt(lon, lat, tH);
-  if(raw < 0.001){ u = 1; v = 0; }
+  if(raw < 0.001){ u = mag; v = 0; }
   else { u = u/raw*mag; v = v/raw*mag; }
   /* 随机短波槽让切变矢量本身缓慢摆动，不只是大小变化 */
   if(VWS_RANDOM_ON){
@@ -10951,11 +10951,34 @@ function shearVecAt(lon, lat, tH){
 function shearAsymOf(mag, kt){
   /* 切变越大越不对称；但强台风"抗切变"，结构更对称。
      阈值取 4（低于此基本对称）、跨度 18、上限 0.40 ——
-     让中等切变（8–15 kt）就能看出明显的东西不对称，
+     让切变（8–15 m/s）就能看出明显的东西不对称，
      否则 3% 的差异在地图上根本分辨不出来。 */
   const byShear = clamp((mag - 4)/18, 0, 1);
   const byStr   = 1 - 0.45*clamp(kt/150, 0, 1);
   return clamp(byShear*byStr*0.40, 0, 0.40);
+}
+// 温暖的热带风暴大多仍有中心云盖。非对称、眼未形成、干空气和地形均不是风切剥离证据。
+// 下列数值是本模拟器 200−850 hPa 切变（m/s）的连续形态标定，不是业务分级或风速反演。
+function irTsShearGate(shearMS){
+  return Number.isFinite(shearMS) ? sstep(14,22,shearMS) : 0;
+}
+function irTsLLCCWeight(nat,kt){
+  return (nat==='TROP' && Number.isFinite(kt)) ? sstep(30,34,kt)*(1-sstep(64,72,kt)) : 0;
+}
+function irTsLLCCStep(s,sh,dt){
+  // Exactly one integration per elapsed model step; recalculating wind radii is NOT elapsed time.
+  const prev=Number.isFinite(s.llccShearK)?clamp(s.llccShearK,0,1):0;
+  const target=0.95*irTsShearGate(sh), tau=target>prev?6:4;
+  return prev+(target-prev)*(-Math.expm1(-Math.max(0,dt||0)/tau));
+}
+function irTsSnapshotExpose(sn,vmax,legacy){
+  const w=irTsLLCCWeight(sn.nature||'TROP',vmax);
+  if(!w) return legacy;
+  // A new snapshot carries actual shear-only history. Old exposeK mixed land/dry/shear;
+  // corroborate that value with its own recorded shear. Missing data isn't positive evidence.
+  const k=Number.isFinite(sn.llccShearK)?clamp(sn.llccShearK,0,0.95):
+          Math.min(Number.isFinite(sn.exposeK)?clamp(sn.exposeK,0,0.95):0,0.95*irTsShearGate(sn.shearMag));
+  return w===1?k:legacy+(k-legacy)*w;
 }
 /* 切变类型名称：东风切变 / 西风切变（用于情报面板与日志） */
 function shearTypeName(dirRad){
@@ -11561,7 +11584,7 @@ function sstIncRef(v, sst, potK, cor){
    ================================================================ */
 const RI = {
   minSst: 28.8,        // 暖水：爆发几乎只发生在 28.5℃ 以上
-  maxShear: 8,         // kt：低风切变（切变会撕散暖心）
+  maxShear: 8,         // m/s：低风切变（切变会撕散暖心）
   minLat: 6,           // 避开赤道无风带
   /* ================================================================
      触发概率<b>上调</b>：爆发不该是三年一遇
@@ -11961,7 +11984,7 @@ function finishErc(s, sst){
        实测 6°N 西太 8 次里触发 <b>6 次（75%）</b>、5 次顶到 194 kt 硬顶 ——
        海燕式瞬爆成了常态，与"环境极好才顺爆"完全相反。
        现分两档：
-       · <b>超顶超</b>（暖水 ≥30.2℃ 且切变 ≤4 kt）：70–110 kt/24h、超出 32%
+       · <b>超顶超</b>（暖水 ≥30.2℃ 且切变 ≤4 m/s）：70–110 kt/24h、超出 32%
        · <b>普通融合爆发</b>：38–65 kt/24h、超出 18%（接近常规爆发的 15%）
        ================================================================ */
     const shNow = (s.shearMag === undefined ? 6 : s.shearMag);
@@ -11994,7 +12017,7 @@ function finishErc(s, sst){
       "："+before.toFixed(0)+" → 预计 24 小时增强 <b>"+
       rate.toFixed(0)+" kt</b>　<span style='color:#7f9ab5'>"+
       (superTop ? "海燕 / 天鹅 型超顶超（暖水 "+sst.toFixed(1)+"℃ · 切变 "+
-                  shNow.toFixed(0)+" kt）" : "环境未达极优，未能冲顶")+"</span>", 3);
+                  shNow.toFixed(0)+" m/s）" : "环境未达极优，未能冲顶")+"</span>", 3);
     toast(nm+" 融合置换完成"+(superTop ? "，瞬爆冲顶" : "，强度回升"));
   } else {
     /* 常规置换：外眼壁取代内眼壁，眼径<b>持久变大</b> */
@@ -12031,7 +12054,7 @@ function finishErc(s, sst){
        即：<b>大眼完成置换后同样可以冲顶</b>。
 
        判据（与融合超顶超区分开）：
-       · 暖水 ≥29.8℃ 且切变 ≤6 kt（门槛略低于融合型，因大眼靠面积取胜）
+       · 暖水 ≥29.8℃ 且切变 ≤6 m/s（门槛略低于融合型，因大眼靠面积取胜）
        · eyePostK ≥1.2 —— 确认走的是"眼扩大"这条路
        强度与过冲介于常规爆发与融合超顶超之间：45–90 kt/24h、超出 25%。
        ================================================================ */
@@ -12070,7 +12093,7 @@ function finishErc(s, sst){
         "</b> 常规置换完成、风眼<b>扩大</b>后仍继续冲顶："+before.toFixed(0)+
         " → 预计 24 小时增强 <b>"+rate.toFixed(0)+" kt</b>"+
         "　<span style='color:#7f9ab5'>Champi 蔷琵 2630 型（暖水 "+
-        sst.toFixed(1)+"℃ · 切变 "+shNow.toFixed(0)+" kt · 大眼）</span>", 3);
+        sst.toFixed(1)+"℃ · 切变 "+shNow.toFixed(0)+" m/s · 大眼）</span>", 3);
       toast(nm+" 置换完成，大眼冲顶");
     } else {
       logEvt("置换 <b>"+nm+"</b> <b style='color:#8fd'>眼壁置换完成</b>："+
@@ -13886,8 +13909,9 @@ function postTropClass(s){
   const kt = (s.v || 0) * MS2KT;
   const cw = (s.coreWarm === undefined) ? 1 : s.coreWarm;
   const ex = s.exposeK || 0;
-  /* 残余低压：<34 kt 且失去对流组织（LLCC 裸露 / 暖心转冷） */
-  if(kt < 34 && (ex > 0.45 || cw < 0.55)) return "remnant";
+  // Displaced convection may still be organized. Exposure alone never diagnoses remnant low.
+  const disorganized=Number.isFinite(s.org) && s.org<=0.20;
+  if(kt < 34 && (cw < 0.55 || (ex > 0.45 && disorganized))) return "remnant";
   /* 已转斜压供能但尚未标 XT */
   if(cw < 0.35) return "extratropical";
   return null;
@@ -14413,6 +14437,7 @@ class Storm{
     this.brownH = 0; this.brownV0 = 0;         // 棕海效应累计时长与起始强度（用于成就判定）
     this.fujiWith = null;                       // 当前相互作用的另一个气旋
     this.rmw = 55;
+    this.llccShearK = 0;
     this.updateRadii();
   }
   get cat(){ return catOf(this.v); }
@@ -14932,7 +14957,7 @@ class Storm{
        ================================================================
        原型：2024 年 Toraji 桃芝穿越吕宋山脉后核心瓦解，
        JTWC 记录「low-level circulation fully exposed」。
-       诱因（取最强者，不简单相加，避免过度暴露）：
+       旧综合环境创伤（保留供结构/强度计算，TS 不作为露心证据）：
        · <b>强风切变</b>：对流被推到切变下游 —— 最主要诱因
        · <b>干空气入侵</b>：对流失去水汽供给而消散
        · <b>陆上</b>：摩擦 + 失去水汽，核心迅速瓦解
@@ -14940,7 +14965,7 @@ class Storm{
        ================================================================ */
     const _kt = this.v*MS2KT;
     if(this.nature === "XT" || this.nature === "CV"){
-      this.exposeK = 0;
+      this.exposeK = this._envDamageK = 0;
     } else {
       const byShear = clamp((this.shearMag||0) / 26, 0, 1);
       const byDry   = clamp(((this.dryK === undefined ? 0 : this.dryK) - 0.30) / 0.50, 0, 1);
@@ -14950,8 +14975,13 @@ class Storm{
       const resK    = clamp(1.25 - 0.55*clamp(_kt/110, 0, 1), 0.55, 1.25);
       const tgt     = clamp(worst * resK, 0, 0.95);
       /* 平滑过渡：组织建立慢、被破坏快（与 org 同一套时间常数） */
-      this.exposeK = (this.exposeK === undefined ? 0 : this.exposeK)
-                   + (tgt - (this.exposeK||0)) * (tgt > (this.exposeK||0) ? 0.055 : 0.020);
+      // The pre-existing environmental damage score also feeds intensity/structure; retain
+      // that score and its exact update cadence independently, not as a TS LLCC observation.
+      const prev=this._envDamageK === undefined ? (this.exposeK||0) : this._envDamageK;
+      const damage=this._envDamageK=prev+(tgt-prev)*(tgt>prev ? 0.055 : 0.020);
+      const w=irTsLLCCWeight(this.nature,_kt);
+      const k=Number.isFinite(this.llccShearK)?this.llccShearK:0;
+      this.exposeK=w===1?k:damage+(k-damage)*w;
     }
   }
   /* ---- 方位角上的<b>尺度因子</b>：下切侧放大、上切侧压缩 ----
@@ -15050,7 +15080,7 @@ class Storm{
        · <b>|lat| ≥ 20°</b> —— 20° 以上冷涡才能长期维持并完成转暖
        · <b>位于海上</b> —— 陆上冷涡没有洋面水汽来源，只能填塞
        · <b>海温 ≥ 24℃</b> —— 低于此值不足以建立暖心
-       · <b>有效风切变 ≤ 10 kt</b> —— 切变大则对流无从在中心组织
+       · <b>有效风切变 ≤ 10 m/s</b> —— 切变大则对流无从在中心组织
        ================================================================ */
     if(this.nature === "CV"){
       const landCV = landAt(this.lon, this.lat);
@@ -15068,7 +15098,7 @@ class Storm{
           this.v *= 0.85;                 // 冷心支撑消失，环流先松一圈
           this.transLock = 24; this.transN++;
           logEvt("转换 <b>"+name+"</b> 移到暖洋面（"+sst.toFixed(1)+"℃）、切变转弱至 "+
-            sh.toFixed(0)+" kt，中心对流组织化、<b style='color:#c8954a'>冷心转暖</b>："+
+            sh.toFixed(0)+" m/s，中心对流组织化、<b style='color:#c8954a'>冷心转暖</b>："+
             "由<b style='color:#ffd76a'>冷涡</b>转为"+
             "<b style='color:#9ae66e'>热带波 WV</b>（"+ktStr(this.v)+"）", 2);
           this.updateRadii(); return;
@@ -15229,6 +15259,7 @@ class Storm{
     this.cwK = coldWakeAt(this.lon, this.lat);
     const sst = sstAt(this.lon, this.lat) + this.cwK*CW_SELF_RELIEF;
     const sh  = this.effShear();
+    this.llccShearK = this.nature==='TROP' ? irTsLLCCStep(this,sh,dt) : 0;
     const land = landAt(this.lon, this.lat);
     /* 步初风速：登陆判定要用「本步在增强还是减弱」区分新生低压
        与消散中的低压，不能只看步末瞬时值（见下方登陆块）。 */
@@ -15236,8 +15267,8 @@ class Storm{
     /* ================================================================
        随机垂直风切变：逐小时累积「深对流被切离中心」的创伤
        ================================================================
-       切变超过 16 m/s 才开始剥离对流；结构越松散、事件覆盖越深，
-       创伤累积越快。切变转弱时缓慢恢复（0.12/h），但已形成的结构
+       切变超过 14 m/s 才有风切创伤输入；扣除 0.06/h 的恢复量后才净积累。
+       结构越松散、事件覆盖越深，创伤累积越快；这不是看到裸中心的判据，但已形成的结构
        破坏不会瞬间复原 —— 这是「撞上切变就一路弱下去」的关键。
        仅暖心系统、仅海上计入；温带 / 冷涡靠斜压能，不受此限。
        ================================================================ */
@@ -15263,7 +15294,7 @@ class Storm{
         this.vwsNoted = true;
         logEvt("切变 <b>"+stormLabel(this)+"</b> 撞上随机<b>强垂直风切变</b>区（"+
           sh.toFixed(0)+" m/s · "+shearTypeName(this.shearDir||0)+
-          "），深对流被切向下游、低层环流中心逐渐裸露", 2);
+          "），若大风切持续，深对流可偏到下切侧并露出低层环流中心", 2);
       }
     }
     /* 本步地形档：只有中心真正进入地形框才算「山脉」。
@@ -16094,7 +16125,7 @@ class Storm{
       /* ② 撞散（结构解体）：登陆 / 置换开始 / 切变骤增 / 干空气 /
             踩上自己的冷尾流 —— 一次扰动就整片垮掉 */
       /* 首次进入判定带时 <b>不得</b>把「当前值」当成「突变」：
-         _shPrev 未定义时 _shJump 会等于切变全量（常 &gt;6 kt），
+         _shPrev 未定义时 _shJump 会等于切变全量（常 &gt;6 m/s），
          于是台风<b>刚冲上 170 kt 就被判成切变骤增</b>而当场解体
          —— 超顶超等于不可能出现。三个上升沿都必须先有前值。 */
       const _firstEval = (this._shPrev === undefined);
@@ -16209,7 +16240,7 @@ class Storm{
        于是暖水明明充足，系统却卡在台风级上不去顶超。
        条件（四条同时成立）：
          · 海温 ≥ 30.4℃（暖到外围对流失控）
-         · 有效切变 ≤ 8 kt（切变大则雨带被吹散，缠不住）
+         · 有效切变 ≤ 8 m/s（切变大则雨带被吹散，缠不住）
          · wrapK ≥ 1.15（雨带缠绕度，本就用于云系渲染）
          · 已在海上且强度 ≥ 70 kt（正冲顶超的系统才受影响）
        效果：增强速率按堵塞度打折，并把强度天花板压到 155 kt 以下。
@@ -16576,7 +16607,7 @@ class Storm{
       this.reason = eqGone ? "闯入赤道无风带，南北半球气流相互抵消而消散"
         : land ? "登陆后减弱至 0 kt 消散"
         : (Math.max(this.vwsKill||0, (this.vwsKillMax||0)*0.9) > 0.45
-            ? "在海上遭强垂直风切变切离深对流、LLCC 裸露，减弱至 0 kt 消散"
+            ? "在海上持续受强垂直风切变破坏，减弱至 0 kt 消散"
             : "在海上减弱至 0 kt 消散");
       }
       logEvt(postTropWording(this, "◍ <b>"+(this.nature==="XT"?"温带气旋 ":"")+this.name+"</b> "+this.reason+"（巅峰 "+ktStr(this.peak)+"，ACE "+this.ace.toFixed(2)+"）"), 1);
@@ -18559,8 +18590,8 @@ function randomSpawn(force){
 }
 
 /* ============ 云系纹理（程序化螺旋 + 噪声） ============ */
-const SPRITES = [];
-function makeCloudSprite(lv){
+const SPRITES = [], SPRITES_COVERED = [];
+function makeCloudSprite(lv,hasEye=true){
   const S = 256, cv = document.createElement("canvas");
   cv.width = cv.height = S;
   const g = cv.getContext("2d"), id = g.createImageData(S,S), d = id.data;
@@ -18584,7 +18615,7 @@ function makeCloudSprite(lv){
         const sp = 0.5 + 0.5*Math.sin(arms*th + tight*lg);        // 对数螺旋雨带
         const band = Math.pow(sp, 2.2) * 0.95 * Math.exp(-Math.max(0, r-rEye*1.05)/0.42);
         a = Math.max(wall, shield*0.72) + band;
-        if(r < eyeR*0.92) a *= Math.pow(r/(eyeR*0.92), eyeSharp); // 风眼
+        if(hasEye && r < eyeR*0.92) a *= Math.pow(r/(eyeR*0.92), eyeSharp); // 仅真实风眼压暗
         const out = 1 - smooth(clamp((r-0.70)/0.30, 0, 1));       // 外缘渐隐
         a *= out;
         const n = fbm(x*0.09+lv*20, y*0.09+lv*11, 3);             // 噪声破碎（外围更强）
@@ -18603,9 +18634,11 @@ function makeCloudSprite(lv){
   return cv;
 }
 function buildSprites(){ for(let i=0;i<6;i++) SPRITES.push(makeCloudSprite(i)); }
-function spriteFor(v){
+function spriteFor(v,s){
   const lv = v>=51?5 : v>=41.5?4 : v>=32.7?3 : v>=24.5?2 : v>=17.2?1 : 0;
-  return SPRITES[lv];
+  if(!s || (s.nature==="TROP" && s.eyeR>0 && (s.eyeForm??1)>.25))return SPRITES[lv];
+  // 小尺寸/多台风降级不再借有眼精灵的黑洞。每档最多生成一次。
+  return SPRITES_COVERED[lv] || (SPRITES_COVERED[lv]=makeCloudSprite(lv,false));
 }
 
 /* ============ 风场粒子 ============ */
@@ -20325,6 +20358,8 @@ function dirRing(ctx, x, y, rKm, kpp, asym, dir){
    故结果按<b>量化后的形态参数</b>缓存（强度 / 眼径 / 环流 / 切变 /
    深邃度），只有形态真的变了才重建，且<b>每帧最多重建一张</b>。
    ================================================================== */
+// 强切时下切侧是地理方向，不随整张贴图转走；云带仍由快照的旋转相位缓变。
+function irGeoShearLock(s){return irTsLLCCWeight(s.nature,s.v*MS2KT)>0 && (s.exposeK||0)>.16;}
 const _liveCloudCache = new WeakMap();
 let _liveCloudFrame = -1;
 function liveCloudTex(s, R){
@@ -20335,8 +20370,10 @@ function liveCloudTex(s, R){
   /* eyeForm 必须进 key：眼是随旋转慢慢清出来的，
      不进 key 的话贴图会被永久快取，眼从密云变暗洞的过程根本不会重画。
      量化到 8 阶，整段生命史最多重建 8 次，不会每帧重算。 */
-  const key = [Math.round(kt/6), Math.round(eye/3), Math.round(r34/40),
+  const lock=irGeoShearLock(s), rot=lock?(s.rot||0):0;
+  const key = [lock?Math.round(4*rot):"free", Math.round(kt/6), Math.round(eye/3), Math.round(r34/40),
                Math.round((s.shearAsym || 0)*4), (s.lat >= 0 ? 1 : 0),
+               Math.round((s.exposeK||0)*12), Math.round((s.shearDir||0)*4),
                Math.round((s.eyeDepth || 0)*4), Math.round(rmw/8),
                Math.round((s.eyeForm === undefined ? 1 : s.eyeForm)*8), (s.burstT>0||s.riT>0)?1:0,
                 (s.nature || "TROP"),
@@ -20355,11 +20392,12 @@ function liveCloudTex(s, R){
                    asym: s.shearAsym || 0, shearDir: s.shearDir || 0,
                    eyeDepth: s.eyeDepth || 0, eyeDiaKm: (s.eyeDiaKm || eye*2 || 0),
                    wrapK: s.wrapK, eyeBandK: s.eyeBandK, eyeCollK: s.eyeCollK,
-                   eyeMixDir: s.eyeMixDir, exposeK: s.exposeK,
+                   eyeMixDir: s.eyeMixDir, exposeK: s.exposeK, shearMag:s.shearMag, llccShearK:s.llccShearK,
+                   envDamageK:s._envDamageK,
                    eyeForm: (s.eyeForm === undefined ? 1 : s.eyeForm),
                    eyeQ: s.eyeQ, eyeVis: s.eyeVis,
                    /* 主地图靠下方 ctx.rotate(-s.rot) 整团连续旋转 */
-                   rot: 0, ercMode: s.ercMode || "",
+                   rot, ercMode: s.ercMode || "",
                    nature: s.nature || "TROP",
                    coreWarm: (s.coreWarm === undefined ? 1 : s.coreWarm)};
     g = stormGeom(snapL, S, S);
@@ -20401,6 +20439,7 @@ function liveCloudTex(s, R){
     }
   }
   c2.putImageData(id, 0, 0);
+  cv._irGeoFixed=lock;
   _liveCloudCache.set(s, {key: key, cv: cv});
   return cv;
 }
@@ -20497,12 +20536,13 @@ function drawStorms(){
        旧代码写成 +s.rot，把北半球主地图画成顺时针、南半球反成
        逆时针；回顾快照走内部相位却是对的，两边方向互相打架。
        ================================================================ */
-    ctx.rotate(-s.rot);
+    const spinAngle=(_real&&_realCv._irGeoFixed)?0:s.rot;
+    ctx.rotate(-spinAngle);
     ctx.globalAlpha = 0.95*fade;
     /* 防御：精灵图未初始化时 spriteFor 返回 undefined，
        drawImage(undefined) 会抛 TypeError 并中断整个 render。
        改为取不到就画一个纯色圆替代，保证画面不会因为缺资源而「卡死」。 */
-    const spr = _real ? _realCv : spriteFor(s.v);
+    const spr = _real ? _realCv : spriteFor(s.v,s);
     if(spr && spr.width){
       ctx.drawImage(spr, -R,-R, 2*R, 2*R);
     }else{
@@ -20515,11 +20555,11 @@ function drawStorms(){
       ctx.globalAlpha = 0.38*fade;
       ctx.drawImage(img.cloud, -R*1.02,-R*1.02, 2.04*R, 2.04*R);
     }
-    if(!_real && s.v>=41.5 && img.eye && img.eye.width){
+    if(!_real && s.v>=41.5 && s.eyeR>0 && (s.eyeForm??1)>.25 && img.eye && img.eye.width){
       ctx.globalAlpha = 0.25*fade;
       ctx.drawImage(img.eye, -R*0.42,-R*0.42, 0.84*R, 0.84*R);
     }
-    ctx.rotate(s.rot);
+    ctx.rotate(spinAngle);
     /* 精确还原切变缩放（顺序与施加时相反） */
     if(_asy > 0.02 && !_real && s.nature !== "XT" && s.nature !== "CV"){
       const dirScreen = -(s.shearDir||0);
@@ -20529,7 +20569,7 @@ function drawStorms(){
     ctx.globalAlpha = fade;
     /* 风眼 */
     const eyePx = Math.max(2, s.rmw*0.55/kpp);
-    if(s.v>=32.7){
+    if(s.v>=32.7 && s.eyeR>0 && (s.eyeForm??1)>.25){
       ctx.strokeStyle="rgba(255,255,255,.9)"; ctx.lineWidth=1.4;
       ctx.beginPath(); ctx.arc(x,y,eyePx,0,TAU); ctx.stroke();
     }
@@ -23371,15 +23411,17 @@ function renderDetail(){
     /* 风切变的<b>方向</b>：决定气旋哪一侧被"切"开（东边大还是西边大） */
     (function(){
       const a = s.shearAsym || 0;
-      if(a <= 0.01 || s.nature === "XT" || s.nature === "CV") return null;
+      const sh = typeof s.effShear==='function' ? s.effShear() : (s.shearMag||0);
+      const inTS = irTsLLCCWeight(s.nature,s.v*MS2KT)>0.5;
+      if((a <= 0.01 && !inTS) || s.nature === "XT" || s.nature === "CV") return null;
       const tp = shearTypeName(s.shearDir||0);
       const sd = downshearSideName(s.shearDir||0);
       const up = downshearSideName((s.shearDir||0) + Math.PI);
-      return ["风切方向", '<b style="color:#ffb066">'+tp+'</b>'+
+      const state = !inTS ? '对流与环流可呈不对称' : (s.exposeK||0)>=0.50 ? '持续强切变造成的偏置仍明显，低层中心已裸露' : (s.exposeK||0)>=0.18 ? '深对流偏离中心，不能仅据此判为裸露' : '没有明显露心；无风眼不等于中心裸露';
+      return ["风切方向", '<b style="color:#ffb066">'+(a<=0.01?'无明显方向性外扩':tp)+'</b>'+
         '<br><span style="font-size:11px;color:#8fd8ff">下切侧<b style="color:#ffd76a">'+sd+
         '侧</b>外扩 +'+(a*100).toFixed(0)+'%，'+up+'侧压缩 −'+(a*100).toFixed(0)+'%</span>'+
-        '<br><span style="font-size:11px;color:#7f9ab5">切变 '+(s.shearMag||0).toFixed(0)+
-        ' kt：对流被吹向下游，环流呈不对称</span>'];
+        '<br><span style="font-size:11px;color:#7f9ab5">有效切变 '+sh.toFixed(1)+' m/s（'+Math.round(sh*MS2KT)+' kt）：'+state+'</span>'];
     })(),
     ["最近城市", near.n+" "+near.d.toFixed(0)+" km"],
     ["该地雨强 / 累计", s.rainRateAt(near.d).toFixed(1)+" mm/h · "+((s.cityHits[near.n]&&s.cityHits[near.n].rain)||0).toFixed(0)+" mm"],
@@ -25502,9 +25544,6 @@ function makeStormSnap(s, land, ercMode){
         land: !!landAt(s.lon, s.lat),
         /* 风切变方向性不对称：供回看时重建「东/西侧不一样大」的形态 */
         asym: s.shearAsym || 0, shearDir: s.shearDir || 0,
-        /* 雨带缠绕度（Toraji 型「雨带缠身」）与中心暴露度 */
-        wrapK: s.wrapK === undefined ? 1 : s.wrapK,
-        exposeK: s.exposeK === undefined ? 0 : s.exposeK,
         /* ================================================================
            雨带缠绕度 <b>wrapK</b>：「雨带缠身」型（2024 Toraji 桃芝 型）
            ================================================================
@@ -25527,11 +25566,13 @@ function makeStormSnap(s, land, ercMode){
            桃芝穿越吕宋后：核心瓦解、对流被切离，JTWC 记录
            「low-level circulation fully exposed」（低层环流中心完全暴露），
            卫星图上是<b>中心露出一个无云的旋涡</b>，深对流全被推到一侧。
-           诱因：强风切变 / 干空气入侵 / 冷水 / 陆地摩擦。
+           热带风暴的切离取决于持续大风切；干空气、冷水与陆地可削弱云团，却不单独诊断 LLCC 裸露。
            实现：深对流整体<b>沿切变方向偏移</b>并减弱，中心显出低层环流。
            ================================================================ */
-        exposeK: (s.exposeK === undefined) ? 0 : clamp(s.exposeK, 0, 1),
-        shearMag: s.shearMag || 0,
+        exposeK: irTsSnapshotExpose(s,s.v*MS2KT,clamp(s._envDamageK ?? s.exposeK ?? 0,0,1)),
+        shearMag: s.shearMag || 0, // background vector magnitude (m/s)
+        llccShearK: s.llccShearK, // elapsed, effective shear only (not instantaneous mag)
+        envDamageK: s._envDamageK ?? s.exposeK ?? 0, // keep the legacy solidity input
         /* ================================================================
            生命阶段：<b>云系是慢慢组合起来的</b>
            ================================================================
@@ -25587,7 +25628,7 @@ function stormGeom(snap, W, H){
       ? (nat === "XT" || nat === "CV" ? 0.05
          : (nat === "SD" || nat === "SS") ? 0.50 : 1)
       : snap.coreWarm, 0, 1);
-  const bareK = clamp((1 - coreWarm)*0.92, 0, 0.92);
+  const bareK = clamp((1 - coreWarm)*0.92, 0, 0.92)*(1-irTsLLCCWeight(nat,snap.kt));
   const eyeRaw = (coreWarm < 0.85) ? 0 : (snap.eye || 0);   // 非暖心系统没有热带风眼
   const sn   = (snap.lat >= 0) ? 1 : -1;             // 北半球逆时针 / 南半球顺时针
   const vmax = snap.kt || 60;
@@ -25798,8 +25839,8 @@ function stormGeom(snap, W, H){
           eyeMixDir: snap.eyeMixDir || 0,
           ercMode: snap.ercMode || "",
           /* 中心暴露度：对流被切离，低层环流露出 */
-          exposeK: clamp((snap.exposeK === undefined ? 0 : snap.exposeK)
-                         + 0.25*(1 - clamp(snap.structK === undefined ? 0.85 : snap.structK, 0, 1)), 0, 1),
+          exposeK: irTsSnapshotExpose(snap,vmax,clamp((snap.envDamageK ?? snap.exposeK ?? 0)
+                         + 0.25*(1 - structK), 0, 1)),
           /* 眼旋出进度 / 云系旋转相位（旧档案无字段时按「眼已成形」回退） */
           eyeForm: (snap.eyeForm === undefined) ? 1 : clamp(snap.eyeForm, 0, 1),
           rot: snap.rot || 0};
@@ -25885,7 +25926,8 @@ function satShapeGeom(snap, g){
   const elite  = clamp((v - 110)/60, 0, 1);     /* 110→170 kt：环状化 */
   o.orgK     = Math.max(o.orgK === undefined ? 1 : o.orgK, 0.55 + 0.42*mature);
   o.tumorK   = (o.tumorK   || 0)*(1 - 0.82*mature);
-  o.exposeK  = (o.exposeK  || 0)*(1 - 0.72*mature);
+  // 幼台缩合其余云系，但不能把确有持续强切变的下游偏置一起消掉。
+  o.exposeK = (o.exposeK||0)*(1 - 0.72*mature*(1-irTsLLCCWeight(snap.nature,v)));
   o.gapK     = (o.gapK     || 0)*(1 - 0.78*mature);
   o.eyeCollK = (o.eyeCollK || 0)*(1 - 0.72*mature);
   o.eyeBandK = (o.eyeBandK || 0)*(1 - 0.72*mature);
@@ -25894,6 +25936,7 @@ function satShapeGeom(snap, g){
   o.eyeOff   = (o.eyeOff   || 0)*(1 - 0.55*elite);
   o.irSeed=shapeSeed(snap)||1;
   o.irScene=irCellScene(snap,o);
+  o.irBand=irBandScene(snap,o);
   const d=(o.eye||0)*2;
   o.irCold=(typeof SAT_EYE_DEEP_ON==="undefined"||SAT_EYE_DEEP_ON) ?
     clamp((o.eyeQ??1)*(o.eyeVis??1),0,1)*clamp((26-d)/20,0,1)*clamp((v-90)/70,0,1):0;
@@ -25932,18 +25975,19 @@ function irCellScene(sn,g){
   // 不是按 R34 衡量「大眼」。大环流针眼台风仍保留紧实的冷眼墙。
   const seed=Number.isFinite(sn.cloudSeed)?sn.cloudSeed:((g.shapeS||0)+0.31)*79.7;
   const u=n=>{const v=Math.sin(seed*11.73+n*37.91)*43758.5453;return v-Math.floor(v);};
-  const limit=Math.max(isTS?1:0,broad);
+  const c1=sstep(58,74,kt),limit=Math.max(1-c1,broad);
   const wall=Math.max(g.rmw,eye*1.32), R=Math.max(g.R34,45);
   const phase=2*Math.PI*u(0)-(g.shearDir||0)*Math.min(1,Math.abs(g.asym||0)*3)+(g.rot||0)*0.12;
   const cells=[];
-  for(let i=0,n=isTS?3:2;i<n;i++){
+  for(let i=0,n=c1<1?3:2;i<n;i++){
     const angle=phase+(g.sn||1)*(i*2.19+0.50*u(2+i));
-    const rad=isTS?R*(0.20+0.10*i+0.12*u(6+i)):Math.max(wall*(1.05+0.18*i),eye*1.30+6);
-    const radial=isTS?clamp(R*(.13+.05*u(9+i)),12,43):clamp(wall*.34,7,30);
-    const tang=isTS?radial*(1.22+.3*u(14+i)):clamp(wall*.65,13,56);
+    const r0=R*(.20+.10*i+.12*u(6+i)),r1=Math.max(wall*(1.05+.18*i),eye*1.30+6);
+    const a0=clamp(R*(.13+.05*u(9+i)),12,43),a1=clamp(wall*.34,7,30);
+    const t0=a0*(1.22+.3*u(14+i)),t1=clamp(wall*.65,13,56);
+    const rad=r0+(r1-r0)*c1,radial=a0+(a1-a0)*c1,tang=t0+(t1-t0)*c1;
     const cs=Math.cos(angle),si=Math.sin(angle);
     const phase0=2*Math.PI*u(21+i);
-    cells.push({x:rad*cs,y:rad*si,cs,si,ri:1/radial,ti:1/tang,phase:phase0,
+    cells.push({x:rad*cs,y:rad*si,cs,si,ri:1/radial,ti:1/tang,phase:phase0,activity:i===2?1-c1:1,
       top:-83-4.5*u(18+i)-(sn.irBurstActive?1:0),maxSpan:2.3*tang});
   }
   return {isTS,broad,limit,guard:satIREyeGuard(g),cells,phase};
@@ -25971,7 +26015,7 @@ function irLocalTb(base,r,dx,dy,g,cl){
     const m=_vnoise(3.8*w+sc.phase+7.2,3.8*h+c.phase-4.6);
     const hh=h+0.46*(n-0.28)+0.16*Math.sin(3*w+c.phase), ww=w+0.40*(m-0.28);
     const u=(hh*hh+ww*ww)*(0.77+0.68*n);
-    const cell=(1-sstep(0.04,1.52,u))*support;
+    const cell=(1-sstep(0.04,1.52,u))*support*c.activity;
     const peak=c.top+2.5*(m-0.28);
     // 保留既有爆发档：白金档可达 ECDG，VCDG 档不因白色造型就冒充 ≤−90°C。
     const top=i!==0?peak:grade>=3?Math.min(-90.5,peak-7.2):grade===2?Math.max(-89.7,peak-2.8):peak;
@@ -25979,6 +26023,92 @@ function irLocalTb(base,r,dx,dy,g,cl){
   }
   return t;
 }
+/* 发展中的热带内核：云层可以完整覆盖 LLCC，但云顶高度不应是同一块圆盘。
+   通过随半径扭转的平面坐标拉弯两支不等长的雨带。组织度影响纹理；风切的
+   位移只跟已积累的中心暴露度走。不取屏幕坐标、不读当前天气、不消耗 rnd()。 */
+function irBandScene(s,g){
+  if(s.nature!=="TROP" || !Number.isFinite(g.vmax) || (g.coreWarm??1)<.72)return null;
+  const k=sstep(40,57,g.vmax)*(1-sstep(74,94,g.vmax));
+  const cover=sstep(28,34,g.vmax)*(1-sstep(74,94,g.vmax));
+  if(cover<=0)return null;
+  const seed=Number.isFinite(s.cloudSeed)?s.cloudSeed:(g.irSeed||1)*137;
+  const un=n=>{const z=Math.sin(seed*2.43+n*31.31)*43758.5453;return z-Math.floor(z);};
+  const R=Math.max(45,g.R34),L=clamp(.32*R+.54*g.rmw,49,192),dir=g.shearDir||0;
+  const exp=clamp(g.exposeK||0,0,1), stripped=sstep(.16,.75,exp);
+  const offset=stripped*clamp(.34*R,1.65*g.rmw,3.4*g.rmw);
+  // ↑ 风切方向是地理角，图像 y 轴向下。位置沿下切侧移动；不能转成横切侧。
+  const eyeKeep=1-.80*sstep(45,75,s.eyeDiaKm||0), ercKeep=1-.85*(g.ercK||0);
+  // 上升气流沿馈入带分簇：坐标在解卷后的雨带里，不是围着中心平铺椭圆。
+  const packets=[];
+  for(let i=0;i<6;i++){
+    const branch=i>=4,j=branch?i-4:i,at=(branch ? .45 : .20)+j*(branch ? .72 : .50)+.25*un(10+i);
+    packets.push({branch,at,off:(un(24+i)-.5)*.32,along:.19+.19*un(36+i),across:.24+.19*un(51+i)});
+  }
+  return {k:k*eyeKeep*ercKeep,packets,cover,L,R,co:Math.cos(dir),si:-Math.sin(dir),guard:satIREyeGuard(g),exp,stripped,ox:offset*Math.cos(dir),oy:-offset*Math.sin(dir),
+    cs:Math.cos(2.35+1.42*un(2)),ss:Math.sin(2.35+1.42*un(2)),phase:6.283*un(3)+.12*(g.rot||0),
+    wrap:1.85+.62*un(4)+.35*clamp((g.wrapK||1)-.9,0,.6),oxN:6+79*un(5),oyN:9+83*un(7),
+    side:.55+.31*un(8),wind:g.vmax,sgn:g.sn||1,org:clamp(g.orgK||0,0,1),lastX:NaN,lastY:NaN};
+}
+// One scratch record per render geometry; the cloud and temperature reads of one pixel reuse it.
+function irBandAt(f,r,dx,dy){
+  if(dx===f.lastX&&dy===f.lastY)return f;
+  f.lastX=dx;f.lastY=dy;
+  const x=(dx-f.ox)/f.L, y=(dy-f.oy)*f.sgn/f.L;
+  const a=f.oxN,b=f.oyN;
+  // Bounded Cartesian noise (this renderer's _vnoise approximately spans 0…0.5).
+  const p=2*_vnoise(x*.89+a,y*.89+b)-.5,q=2*_vnoise(x*.94+b+9,y*.94-a+3)-.5;
+  const xx=x+.45*p, yy=y+.43*q, rad=Math.hypot(xx,yy);
+  const twist=f.phase+f.wrap*Math.log1p(rad/.29)+.82*p+.40*q;
+  const c=Math.cos(twist),ss=Math.sin(twist),u=xx*c+yy*ss,v=-xx*ss+yy*c;
+  const u2=u*f.cs+v*f.ss,v2=-u*f.ss+v*f.cs;
+  const blob=2*_vnoise(u*1.82+a+3,v*2.57+b-.9);
+  const tuft=2*_vnoise(xx*3.7-b-.8,yy*4.4+a+1.5);
+  const fine=2*_vnoise(u*5.6-b+.32*tuft,v*8.8+a+4.1)-.5;
+  const grain=2*_vnoise(xx*14.8+a+7.7,yy*16.2-b+2.4)-.5;
+  const silk=2*_vnoise(u*19.0-b+2*grain,v*35.0+a)-.5;
+  const detail=8.0*fine+10.5*grain+5.0*silk;
+  // 广、断续的上升带，冷塔群只占其中较饱满的段。不同半径的带天然卷入，而非以 R50/R64 划圈。
+  const d1=(v-.15*Math.sin(3.1*u+1.2)-.24*q-.10*tuft)/(.33+.23*rad);
+  const d2=(v2+.17*Math.sin(2.1*u2-1.6)+.22*p-.08*blob)/(.26+.20*rad);
+  const arm1=Math.exp(-d1*d1)*sstep(-.55,.16,u),arm2=Math.exp(-d2*d2)*sstep(-.30,.26,u2)*f.side;
+  const ridge=Math.max(arm1,arm2), inner=Math.exp(-.42*rad*rad), shelf=Math.exp(-.20*rad*rad);
+  const flank=sstep(-.55,.7,xx*.39+yy*.42+p*.8);
+  const knot=sstep(.24,.70,.66*blob+.42*tuft+.19*p+.30*fine+.13*grain);
+  f.cl=clamp(shelf*(.46+.23*p+.17*q+.10*fine)+inner*(.17+.19*flank+.13*tuft)+shelf*ridge*(.29+.32*knot),0,1);
+  // 连续模拟温度场，不用 BD 色号造型。暖云幔有细丝纹理，黑白云团随温度跨过离散色阶显现。
+  const fabric=-29-10*inner-6*flank-15*p-13*q-9*(blob-.5)-5*(tuft-.5)-detail;
+  const rim=sstep(.01,.45,rad), crest=clamp(ridge*(.38+.69*knot+.20*tuft),0,1.18);
+  const surround=inner*(11+8*flank)*(0.72+0.55*tuft+.55*fine);
+  const lee=(1-ridge)*inner*(.5+.5*(1-flank));
+  const top=fabric-surround-14*crest-9*inner*crest+8*(1-rim)+11*lee;
+  const tower=sstep(.67,1.08,crest+.28*fine+.16*grain)*sstep(.02,.24,rad);
+  const core=1-sstep(.65*f.R,1.00*f.R,r);
+  const ordinary=top>=-59?top:-59-8.8*(1-Math.exp((top+59)/8.8))-2.8*grain-1.9*silk;
+  let packet=0;
+  for(const b of f.packets){
+    const z=(b.branch?u2:u)-b.at;if(Math.abs(z)>2.1*b.along)continue;
+    const cross=(b.branch?v2:v)-b.off+.17*fine+.22*(tuft-.5)+.12*q;
+    const e=(z/b.along)**2 + (cross/b.across)**2;
+    if(e<4.5)packet=Math.max(packet,Math.exp(-.65*e));
+  }
+  const plume=sstep(.10,.67,packet*(.87+.38*tuft+.13*fine)+.08*grain);
+  const anvil=-71.7-4*fine-6.0*grain-3.4*silk-1.4*(knot-.5);
+  const bandTop=ordinary+(Math.min(ordinary,anvil)-ordinary)*plume;
+  const overshoot=tower*sstep(.27,.83,packet+.26*(tuft-.45)+.33*fine)*core;
+  let topC=bandTop+(Math.min(bandTop,-84.8-2.4*tuft)-bandTop)*overshoot;
+  // 内带收口处较暖，但正常切变下仍是云，不是假造无遮挡风眼。真眼由原有眼参数处理。
+  const cusp=(1-sstep(.04,.38,Math.hypot(x+.10*p,y+.12*q)))*(1-f.stripped);
+  topC+=(Math.max(topC,-45+10*p+5*fine)-topC)*cusp*.82;
+  f.cl=clamp(f.cl+.20*plume*shelf,0,1);
+  f.top=clamp(topC,-89.1,8);
+  f.relief=clamp(.44*grain+.22*silk+.37*fine+.14*(tuft-.50),-.5,.5);
+  return f;
+}
+function irBandWeight(r,f){
+  const open=f.guard>0?sstep(.95*f.guard,1.38*f.guard+3,r):1;
+  return f.k*open*(1-sstep(1.20*f.R,1.74*f.R,r));
+}
+
 function irSceneCloud(r,ang,dx,dy,g){
   let cl=cloudField(r,ang,g);
   const weak=clamp((86-g.vmax)/35,0,1);
@@ -25988,11 +26118,41 @@ function irSceneCloud(r,ang,dx,dy,g){
     const shield=(1-sstep(g.R34*.4,g.R34*1.30,r))*sstep(.16,.31,noise);
     cl=Math.max(cl,shield*.42*weak);
   }
+  const f=g.irBand;
+  if(!f || (f.guard && r<=f.guard)) return cl;
+  const w=irBandWeight(r,f);
+  if(w>0 && cl>.015){
+    const band=irBandAt(f,r,dx,dy);
+    cl+=(band.cl*sstep(.012,.14,cl)-cl)*w*.72;
+  }
+  // 低/中等切变：LLCC 上有云 ≠ 必须是满幅饱和的 −80°C 高云。真实眼腔没有此保底。
+  const fromEye=f.guard?sstep(f.guard,1.42*f.guard+3,r):1;
+  const inner=1-sstep(.16*f.R,.50*f.R,r);
+  cl=Math.max(cl,.52*inner*fromEye*f.cover*(1-f.stripped));
+  if(f.stripped>0){
+    const peel=irShearedSide(f,r,dx,dy)*fromEye;
+    cl*=1-.93*peel;
+  }
   return cl;
+}
+function irShearedSide(f,r,dx,dy){
+  // 上切侧从中心向外打开；下切侧保留云团，避免把切离画成封闭的眼。
+  return f.stripped*f.cover*(1-sstep(.18*f.R,1.15*f.R,r))*(1-sstep(.025*f.R,.38*f.R,dx*f.co+dy*f.si));
 }
 function irSceneTemp(r,dx,dy,g,cl,sig,cold){
   const base=satNRLTemp(sig,g.vmax,cold,g.burstK,g.burstGrade);
-  return irLocalTb(base,r,dx,dy,g,cl);
+  let t=irLocalTb(base,r,dx,dy,g,cl);
+  const f=g.irBand;
+  if(f && cl>.015 && (!f.guard || r>f.guard)){
+    const w=irBandWeight(r,f)*sstep(.08,.49,cl);
+    if(w>0){ const band=irBandAt(f,r,dx,dy);
+      const oldTower=sstep(76,84,-t)*sstep(.21,.57,cl);
+      const sector=band.top + Math.min(0,t-band.top)*oldTower*(.65+.30*sstep(45,67,-band.top));
+      t+=(sector-t)*w;
+    }
+    if(f.stripped>0){const peel=irShearedSide(f,r,dx,dy);t+=(Math.max(t,19-26*cl)-t)*peel;}
+  }
+  return t;
 }
 function irTempAt(r,ang,g){
   const dx=r*Math.cos(ang),dy=r*Math.sin(ang),cl=irSceneCloud(r,ang,dx,dy,g);
@@ -27678,7 +27838,7 @@ function cloudField(r, ang, g){
    if(exExp > 0.02){
      /* 必须先夹到 1：末端的 clamp 会把 >1 的部分直接抹平 */
      cl = clamp(cl, 0, 1);
-     const exDir = (g.shearDir === undefined ? 0 : g.shearDir) + Math.PI*0.5;
+     const exDir = g.irBand ? -(g.shearDir||0) : (g.shearDir||0)+Math.PI*.5;
      const rmw0  = Math.max(6, g.rmw || 30);
      const off   = exExp * rmw0 * 1.70;
      const px = r*Math.cos(ang) - off*Math.cos(exDir);
@@ -29169,6 +29329,11 @@ function drawPeakSatNRL(c, W, H, F, cx, cy, km1, g, snap, h, ercMode){
             }
             if(extra>0 && ((isIRPalette && pal==="irbw") || prod==="irbd" || prod==="irbdl")){
               const v=satBWCloudGray(q[0],cl,gentleBD ? 0.4*extra : extra,a); q=[v,v,v];
+            }
+            if(isIRPalette && pal==="bd" && gDraw.irBand && temp>-63 && q[0]>0 && q[0]<255){
+              // 暖端带间云不是均匀填色的塑料盘：按光学厚度作少量灰阶混合，黑白冷阶仍逐温度查表。
+              const f=gDraw.irBand, wt=irBandWeight(r,f)*sstep(.015,.28,cl);
+              if(wt>0){const detail=irBandAt(f,r,dx,dy).relief,mid=satBWColorT(temp)[0],v=clamp(q[0]+wt*(.28*(mid-q[0])+23*detail),0,255);q=[v,v,v];}
             }
             R = R + (q[0] - R)*a; G = G + (q[1] - G)*a; B = B + (q[2] - B)*a;
           }
@@ -35137,7 +35302,7 @@ function warmCoreAnalysis(h){
   if(!s||!c.kt||!c.nature) return unavailable('巅峰快照缺少风速或性质，无法选取同阶段样本。');
   if(c.nature!=='TROP') return unavailable('快照不是热带气旋阶段，不套用热带风眼样本。');
   if((s.coreWarm!=null && s.coreWarm<0.85)||(!(s.eye>0||s.eyeDiaKm>0)) || s.eyeHoleK>0.45 || s.exposeK>=0.75)
-    return unavailable('没有可辨识的热带风眼，或中心明显裸露；不把缺失的暖信号解释为高气压。');
+    return unavailable((!(s.eye>0||s.eyeDiaKm>0)) ? '快照未记录可辨识的热带风眼，不能用风眼测压；无眼不是中心裸露的证据。' : s.exposeK>=0.75 ? '中心明显裸露，不能用风眼测压。' : '暖心或眼区质量不足，不能用风眼测压。');
   if(c.kt<55||c.kt>180) return unavailable('超出风眼类比库的强度覆盖（55–180 kt），不外推。');
   const ring=wcCloudRing(s.nature?s:{...s,nature:c.nature},c.kt);
   if(!Number.isFinite(ring)) return unavailable('缺少峰时风圈、眼墙位置或云环资料，不能用风速代替暖心测量。');
@@ -36140,7 +36305,7 @@ function showStormReview(h){
                 eyeQ: sn.eyeQ || 0, eyeDepth: sn.eyeDepth || 0,
                 eyeCollK: sn.eyeCollK || 0, eyeBandK: sn.eyeBandK || 0,
                 tumor: sn.tumor, erc: 0, shearMag: sn.shearMag || 0,
-                exposeK: sn.exposeK || 0, dryK: sn.dryK || 0 }), 0, 1);
+                exposeK: sn.envDamageK ?? sn.exposeK ?? 0, dryK: sn.dryK || 0 }), 0, 1);
           const frag = clamp(1 - q/0.62, 0, 1);
           const col = q >= 0.62 ? "#7ba394" : (q >= 0.40 ? "#c8954a" : "#ff7a7a");
           let txt = '<b style="color:'+col+'">'+(q*100).toFixed(0)+'%</b>'+
@@ -36653,7 +36818,7 @@ function updateUI(){
   if(s){
     set("dWind", toKt(s.v));
     set("dPres", s.p.toFixed(0));
-    set("dShear", shearAt(s.lon,s.lat).toFixed(0));
+    set("dShear", shearAt(s.lon,s.lat).toFixed(0)+" m/s");
     /* 冷尾流：脚下海面被搅冷了多少（≥0.5℃ 才标注） */
     (function(){
       const cw = coldWakeAt(s.lon, s.lat);
