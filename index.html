@@ -22484,6 +22484,16 @@ function impactBandK(s,h){
 function wetLooseFloodK(mm,solidity){
   return 1 + 0.65 * (1-clamp(solidity,0,1)) * clamp((mm-130)/330,0,1);
 }
+/* ==================================================================
+   热带风暴「致灾雨量」概率 TS_FLOOD_PROB
+   ==================================================================
+   使用者口径：「热带风暴洪涝概率 75%」。
+   热带风暴级（34–63 kt）影响城市时，是否達到致灾雨量（≥130 mm）
+   按 75% 概率成立：用 (气旋 seed × 城市经纬度) 的确定性 hash 判定，
+   不消耗 rnd()、不改变物理与随机序列。
+   台风级（≥64 kt）及以上不受影响，仍按实际雨量判定。
+   ================================================================== */
+const TS_FLOOD_PROB = 0.75;
 function settleCity(s, c, h, boost){
   const xt = (s.nature === "XT");
   /* 香港：风球自动发布（无论是否开启自动预警） */
@@ -22525,7 +22535,15 @@ function settleCity(s, c, h, boost){
   h.solidQ = _solidQc; h.looseK = _looseKW;
   const rain = h.rain || 0;
   const windHit = vAt >= (xt ? 10 : 12);
-  const floodHit = rain >= 130;   // 致灾雨量阈值
+  /* ================================================================
+     热带风暴：致灾雨量按 75% 概率成立（TS_FLOOD_PROB）
+     ================================================================
+     34–63 kt 的系统达到 ≥130 mm 的概率 75%：按 (气旋 seed × 城市)
+     确定性 hash 判定，不消耗 rnd()；≥64 kt 的台风级照旧按实际雨量。 */
+  const _ktFl = (Math.max(h.v || 0, h.gustV || 0) || ((s && s.v) ? s.v : vAt)) * 1.94384;
+  const _tsFloodOK = !(_ktFl >= 34 && _ktFl < 64)
+      || hash01((s && s.seed !== undefined ? s.seed : 0)*0.517 + c.lon*1.31 + c.lat*2.17, 61) < TS_FLOOD_PROB;
+  const floodHit = rain >= 130 && _tsFloodOK;   // 致灾雨量阈值（热带风暴按 75% 概率）
   if(!windHit && !floodHit) return;
 
   /* ---- 1. 风灾 ----
@@ -22812,6 +22830,10 @@ function settleCity(s, c, h, boost){
   const CAP = 1200*LOSS_SCALE*_B, CAP_FLOOD = 2600*LOSS_SCALE*_B;
   if(windLoss  > CAP) windLoss  = CAP;
   if(surgeLoss > CAP) surgeLoss = CAP;
+  /* 修正：真正计入 loss 的是预警折减后的 windLoss2 / surgeLoss2，
+     此前只封了未折减的 windLoss / surgeLoss，风灾与风暴潮的上限从未生效。 */
+  if(windLoss2  > CAP) windLoss2  = CAP;
+  if(surgeLoss2 > CAP) surgeLoss2 = CAP;
   if(floodDir2 > CAP_FLOOD) floodDir2 = CAP_FLOOD;
   if(floodRem2 > CAP_FLOOD) floodRem2 = CAP_FLOOD;
   floodLoss2 = floodDir2 + floodRem2;
