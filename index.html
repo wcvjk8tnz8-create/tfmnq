@@ -947,26 +947,19 @@ body.portrait #stMovie .mvBar button,body.portrait #stMovie .mvBar select{paddin
 body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
 
 
-/* WPAC 分海域 ACE 直接放在原下方面板，窄屏可折叠，不覆盖底部按钮。 */
-#wpacAcePanel{position:relative;margin-top:8px;border-top:1px solid rgba(160,175,210,.3);padding-top:6px;grid-column:1/-1;min-width:0;max-width:260px}
-#wpacAcePanel[hidden],#wpacAcePanel [hidden]{display:none!important}
-#dLeft:has(#wpacAcePanel[open]){z-index:8}
-#wpacAcePanel summary{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;cursor:pointer;min-height:30px;list-style:none}
-#wpacAcePanel summary::-webkit-details-marker{display:none}
-#wpacAcePanel summary>span::before{content:"▸ ";font-size:11px}
-#wpacAcePanel[open] summary>span::before{content:"▾ "}
-#wpacAcePanel summary>b{font-family:ui-monospace,Menlo,monospace;font-size:16px;color:var(--moe-pink,#ff7ab8)}
-#wpacAcePanel .wrBody{position:absolute;left:calc(100% + 24px);bottom:-10px;width:220px;max-height:230px;padding:13px 15px;border:1px solid var(--moe-line,#ffb3d9);border-radius:14px;background:var(--moe-panel,rgba(255,251,253,.96));color:var(--moe-ink,#5b3b57);box-shadow:0 8px 28px rgba(0,0,0,.24);overflow-y:auto;overscroll-behavior:contain}
-#wpacAcePanel .wrBody>p{font-size:10px;opacity:.7;margin:3px 0 8px}
-#wpacAcePanel .wrRow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:11.5px;padding:3px 0}
-#wpacAcePanel .wrRow b{font:600 13px ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
-#wpacAcePanel .wrBody>small{display:block;max-width:230px;font-size:9.5px;line-height:1.6;opacity:.7;margin-top:6px}
-body.portrait #wpacAcePanel{max-width:100%}
-body.portrait #wpacAcePanel .wrBody{left:0;bottom:calc(100% + 9px);width:min(220px,calc(100vw - 40px));max-height:28vh}
-body.portrait #wpacAcePanel summary{gap:8px;font-size:10px}
-body.portrait #wpacAcePanel summary>b{font-size:13px}
-body.portrait #wpacAcePanel .wrRow{font-size:10px;gap:5px}
-body.portrait #wpacAcePanel .wrRow b{font-size:12px}
+/* 展开台风记录时直接展示各海域 ACE；不是地图左下浮层。 */
+#wpacAcePanel[hidden],.recordSeaAce [hidden]{display:none!important}
+.recordSeaAce{margin:4px 0 16px;padding:14px 16px;border:1px solid var(--moe-line,#ffb3d9);border-radius:14px;background:var(--moe-panel,rgba(255,251,253,.96));color:var(--moe-ink,#5b3b57);min-width:0}
+.recordSeaAce .wrHeading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.recordSeaAce .wrHeading>b{font-size:14px;color:var(--moe-pink,#ff7ab8)}
+.recordSeaAce .wrHeading>span{font-size:11px;opacity:.7}
+.recordSeaAce .wrBody{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px}
+.recordSeaAce .wrRow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;padding:5px 0;border-bottom:1px dashed rgba(190,130,180,.25);min-width:0}
+.recordSeaAce .wrRow>b{font:700 16px ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;color:#7a3fa8}
+.recordSeaAce>small{display:block;font-size:10.5px;line-height:1.7;opacity:.7;margin-top:10px}
+.recordSeaBreakdown{font-size:11px;line-height:1.7;color:#7a3fa8;padding:3px 10px 9px 84px;overflow-wrap:anywhere}
+@media(max-width:650px){.recordSeaAce{padding:12px}.recordSeaAce .wrBody{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}.recordSeaAce .wrRow{font-size:11px}.recordSeaAce .wrRow>b{font-size:14px}.recordSeaBreakdown{padding-left:10px}}
+@media(max-width:380px){.recordSeaAce .wrBody{grid-template-columns:minmax(0,1fr)}}
 
 </style>
 </head>
@@ -991,19 +984,7 @@ body.portrait #wpacAcePanel .wrRow b{font-size:12px}
     <div class="drow"><span class="lb">风切</span><span class="vl" id="dShear">—</span></div>
     <div class="drow"><span class="lb">海温</span><span class="vl" id="dSst">—</span></div>
     <div class="drow"><span class="lb">点位</span><span class="vl" id="dPts">0</span></div>
-    <details id="wpacAcePanel" hidden>
-      <summary><span>WPAC 海域 ACE</span><b id="wpacRegionTotal">0.00</b></summary>
-      <div class="wrBody"><p><span id="wpacRegionYear">2000</span> 年度 · 按入账位置分区</p>
-        <div class="wrRow"><span>吕宋以东</span><b id="wpacAce_luzonEast">0.00</b></div>
-        <div class="wrRow"><span>160°E–180°</span><b id="wpacAce_remote">0.00</b></div>
-        <div class="wrRow"><span>南海</span><b id="wpacAce_scs">0.00</b></div>
-        <div class="wrRow"><span>泰国湾</span><b id="wpacAce_gulf">0.00</b></div>
-        <div class="wrRow"><span>东海</span><b id="wpacAce_ecs">0.00</b></div>
-        <div class="wrRow"><span>其他西太</span><b id="wpacAce_other">0.00</b></div>
-        <div class="wrRow" id="wpacAceOldRow" hidden><span>未分区／旧档</span><b id="wpacAce_unlocated">0.00</b></div>
-        <small>各海域包含在 WPAC 合计中，不另加一次。简化地理分区；旧档缺位置列为未分区。</small>
-      </div>
-    </details>
+
   </div>
 
   <div class="dpanel" id="dTR">
@@ -2560,6 +2541,11 @@ body.portrait #wpacAcePanel .wrRow b{font-size:12px}
         <button class="x" data-close="modalList">×</button></div>
       <div class="mbody scroll">
         <div id="right">
+          <section id="wpacAcePanel" class="recordSeaAce" aria-labelledby="recordSeaAceTitle">
+            <div class="wrHeading"><b id="recordSeaAceTitle">海域 ACE</b><span><span id="wpacRegionYear">2000</span> 年 · 活跃及已归档记录</span></div>
+            <div class="wrBody"><div class="wrRow"><span>南海 ACE</span><b id="wpacAce_scs">0.00</b></div><div class="wrRow"><span>远洋（160°E–180°） ACE</span><b id="wpacAce_remote">0.00</b></div><div class="wrRow"><span>吕宋以东 ACE</span><b id="wpacAce_luzonEast">0.00</b></div><div class="wrRow"><span>泰国湾 ACE</span><b id="wpacAce_gulf">0.00</b></div><div class="wrRow"><span>东海 ACE</span><b id="wpacAce_ecs">0.00</b></div><div class="wrRow"><span>其他西太 ACE</span><b id="wpacAce_other">0.00</b></div><div class="wrRow" id="wpacAceOldRow" hidden><span>未分区／旧档 ACE</span><b id="wpacAce_unlocated">0.00</b></div></div>
+            <small>按实际入账位置统计；南海、远洋等海域已包含在 WPAC 总量中，不重复累计。</small>
+          </section>
           <div style="font-size:12px;letter-spacing:.16em;color:#7e94a8;margin-bottom:8px">活跃气旋</div>
           <div id="stormList" style="max-height:200px"></div>
           <div id="detail" style="margin-top:12px"></div>
@@ -2690,7 +2676,7 @@ body.portrait #wpacAcePanel .wrRow b{font-size:12px}
         <div id="diaryBody">
           <h3>台风模拟器 V2 Premium 更新</h3>
           <div class="ver">2027-01-01 · WPAC 分海域 ACE 与曲折日期变更线</div>
-          <ol><li>左下原数据面板增加 <b>WPAC 海域 ACE</b>：吕宋以东、160°E–180°远洋、南海、泰国湾、东海，各区只是总量明细，<b>不重复加到 WPAC 合计</b>。点击箭头展开；其他西太与缺位置旧档单列，避免漏账。</li>
+          <ol><li>「展开台风列表」的记录窗口增加 <b>海域 ACE</b>：吕宋以东、160°E–180°远洋、南海、泰国湾、东海，各区只是总量明细，<b>不重复加到 WPAC 合计</b>。记录窗口直接显示；其他西太与缺位置旧档单列，避免漏账。</li>
           <li>按每笔真实 ACE 入账时的气旋中心位置分区；跨海域、跨年、归档与重置保持同源。<b>原物理、随机序列、六小时报点和 WPAC 总量均不改。</b>各区为模拟器简化统计区域，并非领海或法定海域界线。</li>
           <li>国际日期变更线用 Natural Earth 公共领域地理数据的<b>曲折近似路径</b>，涵盖阿留申群岛、基里巴斯与萨摩亚附近绕行；主图与回顾地图一致。<b>WPAC／CPAC 气象分界仍为 180° 经线</b>，不随民用日期线弯折。</li></ol>
           <div class="ver">ACE 热力图（设置 → 图层）</div>
@@ -14018,17 +14004,47 @@ function wpacRegionTotals(year){
   const regions={}; WPAC_REGIONS.forEach((r,i)=>{regions[r.key]=rounded[i]/100;});
   return {year,total,regions,raw};
 }
-function updateWpacRegionPanel(){
-  const panel=$("#wpacAcePanel"); if(!panel) return;
-  const show=env.basin==="wpac" || env.basin==="world";
-  panel.hidden=!show; if(!show) return;
-  if(!panel.dataset.initialized){ panel.open=!(document.body.classList.contains("portrait") || H<740 || W<1100); panel.dataset.initialized="1"; }
-  const data=wpacRegionTotals();
-  const total=$("#wpacRegionTotal"); if(total) total.textContent=data.total.toFixed(2);
-  const year=$("#wpacRegionYear"); if(year) year.textContent=data.year;
-  for(const r of WPAC_REGIONS){ const el=$("#wpacAce_"+r.key); if(el) el.textContent=data.regions[r.key].toFixed(2); }
-  const old=$("#wpacAceOldRow"); if(old) old.hidden=data.regions.unlocated<=0;
+/* 记录窗口的海域 ACE 仅展示同一笔账，不改变 WPAC／全球累计。 */
+const WPAC_RECORD_REGION_ORDER = ["scs","remote","luzonEast","gulf","ecs","other","unlocated"];
+function wpacRecordRegions(record,year){
+  const raw=wpacEmptyRegions(); if(!record) return raw;
+  const years=year===undefined
+    ? new Set([...Object.keys(record.aceByWpacRegionYear||{}),...Object.keys(record.aceByBasinYear||{}),
+        ...Object.keys(record.aceByYear||{}),...(record.acePoints||[]).filter(p=>p&&Number.isFinite(+p.year)).map(p=>String(p.year))])
+    : new Set([String(year)]);
+  if(!years.size) years.add(String(record.genYear||season.year));
+  for(const y of years){const m=wpacRegionsForRecord(record,y);for(const r of WPAC_REGIONS) raw[r.key]+=Math.max(0,+m[r.key]||0);}
+  // 和区域总量一致，以 0.01 为显示单位分配最大余数，原始账本不修改。
+  const exact=WPAC_REGIONS.map(r=>raw[r.key]*100),rounded=exact.map(Math.floor);
+  const remain=Math.round(exact.reduce((a,b)=>a+b,0))-rounded.reduce((a,b)=>a+b,0);
+  const order=exact.map((v,i)=>({i,f:v-rounded[i]})).sort((a,b)=>b.f-a.f||a.i-b.i);
+  for(let i=0;i<remain;i++) rounded[order[i].i]++;
+  const out={};WPAC_REGIONS.forEach((r,i)=>out[r.key]=rounded[i]/100);return out;
 }
+function wpacRecordRegionText(record,year){
+  const m=wpacRecordRegions(record,year);
+  return WPAC_RECORD_REGION_ORDER.filter(k=>m[k]>0).map(k=>
+    (k==="remote" ? "远洋（160°E–180°）" : WPAC_REGIONS.find(r=>r.key===k).n)+" ACE "+m[k].toFixed(2)).join(" · ");
+}
+function wpacRecordRegionsCard(records,year){
+  const raw=wpacEmptyRegions();
+  for(const h of records){const m=wpacRegionsForRecord(h,year);for(const r of WPAC_REGIONS) raw[r.key]+=Math.max(0,+m[r.key]||0);}
+  if(!Object.values(raw).some(v=>v>0)) return "";
+  const m=wpacRecordRegions({aceByWpacRegionYear:{[year]:raw}},year);
+  return '<section class="recordSeaAce"><div class="wrHeading"><b>海域 ACE</b><span>'+year+' 年 · 当前回顾的已归档记录</span></div><div class="wrBody">'+
+    WPAC_RECORD_REGION_ORDER.filter(k=>k!=="unlocated"||m[k]>0).map(k=>'<div class="wrRow"><span>'+
+      (k==="remote" ? "远洋（160°E–180°）" : WPAC_REGIONS.find(r=>r.key===k).n)+'</span><b>'+m[k].toFixed(2)+'</b></div>').join("")+
+    '</div><small>仅列这些记录在本自然年的海域贡献，不把跨年前后的整条 ACE 重复计入。</small></section>';
+}
+function updateWpacRegionPanel(){
+  const panel=$("#wpacAcePanel"),modal=$("#modalList"); if(!panel || !modal || modal.hidden) return;
+  panel.hidden=false;
+  const data=wpacRegionTotals();
+  const year=$("#wpacRegionYear");if(year) year.textContent=data.year;
+  for(const r of WPAC_REGIONS){const el=$("#wpacAce_"+r.key);if(el) el.textContent=data.regions[r.key].toFixed(2);}
+  const old=$("#wpacAceOldRow");if(old) old.hidden=data.regions.unlocated<=0;
+}
+
 
 /* 国际日期变更线：Natural Earth 10m Geographic Lines v5.0.0，公共领域。
    仅作地图近似显示，不替换气象海盆 180° 分界；基里巴斯折返保留原顺序。 */
@@ -19021,7 +19037,7 @@ const MODALS = ["modalSet","modalList","modalDiary","modalStorm"];
 function openModal(id){
   if(id !== "modalStorm"){ try{ stMovieStop(); }catch(e){} }
   MODALS.forEach(k=>{ const el=$("#"+k); if(el) el.hidden = (k!==id); });
-  if(id==="modalList"){ renderList(); renderDetail(); renderHistory(true); renderYrReview(true); }
+  if(id==="modalList"){ updateWpacRegionPanel(); renderList(); renderDetail(); renderHistory(true); renderYrReview(true); }
   try{ renderLogPanel(); }catch(e){}
 }
 function closeModals(){ MODALS.forEach(k=>{ const el=$("#"+k); if(el) el.hidden=true; });
@@ -23364,9 +23380,9 @@ function renderDetail(){
     (season.floodLoss>0? '<br>其中 <span style="color:#6f97a8">洪涝损失 '+usdStr(season.floodLoss||0)+'</span>':'')+
     '<br>累计 ACE '+season.ace.toFixed(2)+'</div>';
   {
-    const rows = Object.keys(BASINS).map(b=>({b, v:basinAce(b)})).filter(x=>x.v>0.004).sort((a,z)=>z.v-a.v);
+    const rows = Object.keys(BASINS).filter(b=>b!=="wpac").map(b=>({b, v:basinAce(b)})).filter(x=>x.v>0.004).sort((a,z)=>z.v-a.v);
     if(rows.length){
-      el.innerHTML += '<div class="hint" style="margin-top:6px">各洋区 ACE：'+
+      el.innerHTML += '<div class="hint" style="margin-top:6px">其他洋区 ACE：'+
         rows.map(x=>BASINS[x.b].n+' '+x.v.toFixed(2)).join('　·　')+'</div>';
     }
   }
@@ -23844,11 +23860,10 @@ function renderDetail(){
         +'<span style="font-size:11px;color:#7f9ab5">　（跨洋区后由 '+agencyOf(s.startBasin)+' 移交，JTWC 视作同一系统）</span>'];
     })(),
     ["ACE 贡献", s.ace.toFixed(2) + (function(){
-        const m = s.aceByBasin; if(!m) return "";
-        const ks = Object.keys(m).filter(k=>m[k] > 0.004);
-        if(ks.length < 2) return "";
-        return '<br><span style="font-size:11px;color:#7ba394">分段：' +
-          ks.map(k=>BASINS[k].n+" "+m[k].toFixed(2)).join(" · ") + '</span>';
+        const sea=wpacRecordRegionText(s),m=s.aceByBasin||{};
+        const rest=Object.keys(m).filter(k=>k!=="wpac"&&m[k]>0.004).map(k=>BASINS[k].n+" ACE "+m[k].toFixed(2));
+        const parts=(sea?[sea]:[]).concat(rest);
+        return parts.length ? '<br><span style="font-size:11px;color:#7ba394">海域贡献：'+parts.join(" · ")+'</span>' : "";
       })()],
     ["路径点位", (s.pts && s.pts.length) ? s.pts.length+" 个" : "—"]
   ];
@@ -24868,6 +24883,7 @@ function renderYrReview(force){
       seg.map(s=>'<span style="color:'+s[2]+'">'+s[0]+'</span> '+(s[1]/dsT*100).toFixed(0)+'%').join('　')+'</div>';
   }
   html += '</div>';
+  if(!sk.south) html += wpacRecordRegionsCard(list,sk.start);
   /* ================================================================
      风季路径图：当年全部路径叠加（画在四张榜<b>之上</b>，
      先看到「这一年台风都往哪儿走」，再看榜单细节）。
@@ -25158,7 +25174,7 @@ function renderHistory(force){
         (rvD ? '<span style="font-size:9px;color:'+(rvD>0?"#ffd76a":"#9fb4c6")+'">'+(rvD>0?"▲":"▼")+'</span>' : '')+'</span>'+
       '<span style="width:52px;text-align:right;font-family:ui-monospace,Menlo,monospace;color:#7ba394">'+h.ace.toFixed(2)+'</span>'+
       '<span style="width:56px;text-align:right;font-family:ui-monospace,Menlo,monospace;color:#c2d0dc">'+h.minP.toFixed(0)+'</span>'+
-      '</div>';
+      '</div>'+(wpacRecordRegionText(h)?'<div class="recordSeaBreakdown">'+wpacRecordRegionText(h)+'</div>':'');
   }).join("");
   el.innerHTML = html;
   el.querySelectorAll(".hitem").forEach(it=>{
@@ -36516,6 +36532,8 @@ function showStormReview(h){
        否则看不出它究竟给哪一年贡献了多少。 */
     let aceHtml = '<b style="color:#8ee7ff;font-family:ui-monospace,Menlo,monospace">'
                 + (h.ace||0).toFixed(2)+'</b>';
+    const sea=wpacRecordRegionText(h);
+    if(sea) aceHtml += '<br><span style="font-size:11px;color:#7ba394">海域贡献：'+sea+'</span>';
     const aby = h.aceByYear || null;
     if(aby && Object.keys(aby).length > 1){
       const parts = Object.keys(aby).sort().map(function(y){
@@ -37055,8 +37073,8 @@ function updateUI(){
     agt.title = "";   /* 不设 title：避免长按/点住时弹出原生标题气泡 */
   }
   const at = $("#aceTag");
-  /* 顶部 ACE 显示当前洋区的 ACE（气旋在哪个洋区生成就计入哪个洋区） */
-  if(at) at.textContent = "ACE " + basinAce(env.basin).toFixed(2) + " / " + totalAce().toFixed(2);
+  /* 记录窗口顶部只保留全部洋区合计，各海域贡献在窗口正文分列。 */
+  if(at) at.textContent = "ACE 合计 " + totalAce().toFixed(2);
 
   /* 目标气旋：优先选中的，否则取场上最强 */
   let s = selected;
