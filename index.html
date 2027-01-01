@@ -946,6 +946,28 @@ body.portrait #stMovie .mvBar{gap:5px}
 body.portrait #stMovie .mvBar button,body.portrait #stMovie .mvBar select{padding:5px 8px!important;font-size:11px!important}
 body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
 
+
+/* WPAC 分海域 ACE 直接放在原下方面板，窄屏可折叠，不覆盖底部按钮。 */
+#wpacAcePanel{position:relative;margin-top:8px;border-top:1px solid rgba(160,175,210,.3);padding-top:6px;grid-column:1/-1;min-width:0;max-width:260px}
+#wpacAcePanel[hidden],#wpacAcePanel [hidden]{display:none!important}
+#dLeft:has(#wpacAcePanel[open]){z-index:8}
+#wpacAcePanel summary{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;cursor:pointer;min-height:30px;list-style:none}
+#wpacAcePanel summary::-webkit-details-marker{display:none}
+#wpacAcePanel summary>span::before{content:"▸ ";font-size:11px}
+#wpacAcePanel[open] summary>span::before{content:"▾ "}
+#wpacAcePanel summary>b{font-family:ui-monospace,Menlo,monospace;font-size:16px;color:var(--moe-pink,#ff7ab8)}
+#wpacAcePanel .wrBody{position:absolute;left:calc(100% + 24px);bottom:-10px;width:220px;max-height:230px;padding:13px 15px;border:1px solid var(--moe-line,#ffb3d9);border-radius:14px;background:var(--moe-panel,rgba(255,251,253,.96));color:var(--moe-ink,#5b3b57);box-shadow:0 8px 28px rgba(0,0,0,.24);overflow-y:auto;overscroll-behavior:contain}
+#wpacAcePanel .wrBody>p{font-size:10px;opacity:.7;margin:3px 0 8px}
+#wpacAcePanel .wrRow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:11.5px;padding:3px 0}
+#wpacAcePanel .wrRow b{font:600 13px ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+#wpacAcePanel .wrBody>small{display:block;max-width:230px;font-size:9.5px;line-height:1.6;opacity:.7;margin-top:6px}
+body.portrait #wpacAcePanel{max-width:100%}
+body.portrait #wpacAcePanel .wrBody{left:0;bottom:calc(100% + 9px);width:min(220px,calc(100vw - 40px));max-height:28vh}
+body.portrait #wpacAcePanel summary{gap:8px;font-size:10px}
+body.portrait #wpacAcePanel summary>b{font-size:13px}
+body.portrait #wpacAcePanel .wrRow{font-size:10px;gap:5px}
+body.portrait #wpacAcePanel .wrRow b{font-size:12px}
+
 </style>
 </head>
 <body>
@@ -969,6 +991,19 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
     <div class="drow"><span class="lb">风切</span><span class="vl" id="dShear">—</span></div>
     <div class="drow"><span class="lb">海温</span><span class="vl" id="dSst">—</span></div>
     <div class="drow"><span class="lb">点位</span><span class="vl" id="dPts">0</span></div>
+    <details id="wpacAcePanel" hidden>
+      <summary><span>WPAC 海域 ACE</span><b id="wpacRegionTotal">0.00</b></summary>
+      <div class="wrBody"><p><span id="wpacRegionYear">2000</span> 年度 · 按入账位置分区</p>
+        <div class="wrRow"><span>吕宋以东</span><b id="wpacAce_luzonEast">0.00</b></div>
+        <div class="wrRow"><span>160°E–180°</span><b id="wpacAce_remote">0.00</b></div>
+        <div class="wrRow"><span>南海</span><b id="wpacAce_scs">0.00</b></div>
+        <div class="wrRow"><span>泰国湾</span><b id="wpacAce_gulf">0.00</b></div>
+        <div class="wrRow"><span>东海</span><b id="wpacAce_ecs">0.00</b></div>
+        <div class="wrRow"><span>其他西太</span><b id="wpacAce_other">0.00</b></div>
+        <div class="wrRow" id="wpacAceOldRow" hidden><span>未分区／旧档</span><b id="wpacAce_unlocated">0.00</b></div>
+        <small>各海域包含在 WPAC 合计中，不另加一次。简化地理分区；旧档缺位置列为未分区。</small>
+      </div>
+    </details>
   </div>
 
   <div class="dpanel" id="dTR">
@@ -2654,6 +2689,10 @@ body.portrait #stMovie .mvTime{min-width:78px;font-size:10.5px!important}
       <div class="mbody scroll">
         <div id="diaryBody">
           <h3>台风模拟器 V2 Premium 更新</h3>
+          <div class="ver">2027-01-01 · WPAC 分海域 ACE 与曲折日期变更线</div>
+          <ol><li>左下原数据面板增加 <b>WPAC 海域 ACE</b>：吕宋以东、160°E–180°远洋、南海、泰国湾、东海，各区只是总量明细，<b>不重复加到 WPAC 合计</b>。点击箭头展开；其他西太与缺位置旧档单列，避免漏账。</li>
+          <li>按每笔真实 ACE 入账时的气旋中心位置分区；跨海域、跨年、归档与重置保持同源。<b>原物理、随机序列、六小时报点和 WPAC 总量均不改。</b>各区为模拟器简化统计区域，并非领海或法定海域界线。</li>
+          <li>国际日期变更线用 Natural Earth 公共领域地理数据的<b>曲折近似路径</b>，涵盖阿留申群岛、基里巴斯与萨摩亚附近绕行；主图与回顾地图一致。<b>WPAC／CPAC 气象分界仍为 180° 经线</b>，不随民用日期线弯折。</li></ol>
           <div class="ver">ACE 热力图（设置 → 图层）</div>
           <ol>
             <li><b>ACE 热力图</b>：新图层开关。读取每个气旋的 <code>acePoints</code>
@@ -8109,13 +8148,13 @@ function basinGeoName(b, lon){
   return (BASINS[b] && BASINS[b].n) || "—";
 }
 /* ==================================================================
-   西太平洋 ↔ 中太平洋：<b>严格以 180° 经线（国际换日线）为界</b>
+   西太平洋 ↔ 中太平洋：<b>严格以 180° 气象经线为界</b>
    ------------------------------------------------------------------
    · 180° 以西：100°E → 180°　= wpac / JMA（东京台风中心）
    · 180° 以东：180° → 140°W = cpac / CPHC（檀香山，夏威夷名表）
    · 140°W 以东才是东太 epac，那条是「中太 ↔ 东太」界，不是本条
    经度统一 wrap 到 [−180,180)，故 180° 本身落在 −180（东侧 cpac），
-   179.9°E 归 wpac、179.9°W 归 cpac —— 分界不随纬度倾斜、不随季节变。
+   179.9°E 归 wpac、179.9°W 归 cpac —— 气象分界不随纬度倾斜、不随季节变；民用国际日期变更线另绘曲折地理路径。
    ================================================================== */
 const PAC_DATE_LINE = 180;                   // 西太 / 中太分界：180° 经线
 const WPAC_WEST_LON = 100;                  // 西太西界 100°E
@@ -13308,6 +13347,7 @@ function archive(s){
   /* 气旋消散/被吞并时，其 ACE 立即转入「生成洋区」的累计，
      避免在「已死但未清理」的中间态出现 ACE 短暂丢失 */
   if(!s.__aceBooked){
+    archiveWpacRegions(s);
     s.__aceBooked = true;
     /* 按分账并入各洋区：跨越过的每个洋区各拿自己那一段 */
     const m = (s.aceByBasin && Object.keys(s.aceByBasin).length) ? s.aceByBasin
@@ -13660,6 +13700,7 @@ function archive(s){
     /* 自然年 × 洋区：面板本洋区 ACE 的口径，与合计同源 */
     aceByBasinYear: (s.aceByBasinYear && Object.keys(s.aceByBasinYear).length)
       ? JSON.parse(JSON.stringify(s.aceByBasinYear)) : null,
+    aceByWpacRegionYear: s.aceByWpacRegionYear ? JSON.parse(JSON.stringify(s.aceByWpacRegionYear)) : null,
     startBasin: s.startBasin || s.basin,
     aliasNames: (s.aliasNames && s.aliasNames.length) ? s.aliasNames.slice() : null,
     aliasCodes: (s.aliasCodes && s.aliasCodes.length) ? s.aliasCodes.slice() : null,
@@ -13866,6 +13907,169 @@ function totalAce(){
   for(const b of Object.keys(BASINS)) v += basinAce(b);
   return Math.round(v*100)/100;
 }
+/* WPAC 分海域为模拟器展示分区，不改气象海盆、命名或原 ACE 计算。
+   先判小海域，再判远洋和吕宋以东；每一笔只能进入一个分区。 */
+const WPAC_REGIONS = [
+  {key:"luzonEast",n:"吕宋以东"}, {key:"remote",n:"160°E–180°远洋"},
+  {key:"scs",n:"南海"}, {key:"gulf",n:"泰国湾"}, {key:"ecs",n:"东海"},
+  {key:"other",n:"其他西太"}, {key:"unlocated",n:"未分区／旧档"}
+];
+const WPAC_REGION_POLYGONS = {
+  gulf:[[99.0,13.8],[100.8,13.8],[102.9,12.2],[104.7,8.6],[102.2,6.1],[99.6,7.0]],
+  scs:[[100,6],[104,1],[109.5,0],[116.8,4],[119.8,10],[120.5,14],[121.2,19],[121,22],[116,23],[109,21.8],[107.5,21.7],[105.7,19],[107.5,16],[108.5,12],[106,9.5],[104.7,8.6],[102.2,6.1]],
+  ecs:[[120,30],[121,25.3],[122,24],[123.8,24],[125.2,25],[127.8,26.3],[129.5,28],[131,31.3],[129.7,32.5],[128.6,33.3],[127,34.5],[122,34.5]]
+};
+function wpacInPolygon(lon,lat,ring){
+  let inside=false;
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+    const a=ring[j],b=ring[i],cross=(lon-a[0])*(b[1]-a[1])-(lat-a[1])*(b[0]-a[0]);
+    if(Math.abs(cross)<1e-9 && lon>=Math.min(a[0],b[0])-1e-9 && lon<=Math.max(a[0],b[0])+1e-9 && lat>=Math.min(a[1],b[1])-1e-9 && lat<=Math.max(a[1],b[1])+1e-9) return true;
+    if((a[1]>lat)!==(b[1]>lat) && lon<(b[0]-a[0])*(lat-a[1])/(b[1]-a[1])+a[0]) inside=!inside;
+  }
+  return inside;
+}
+function wpacRegionAt(lon,lat){
+  if(typeof lon!=="number" || typeof lat!=="number" || !isFinite(lon) || !isFinite(lat)) return "unlocated";
+  const L=wrap180(lon);
+  if(lat<0 || lat>90 || basinOf(L,lat)!=="wpac") return "";
+  for(const key of ["gulf","scs","ecs"]) if(wpacInPolygon(L,lat,WPAC_REGION_POLYGONS[key])) return key;
+  if(L>=160) return "remote";  // 160°E 含边界；180°属 CPAC，不计在这里
+  if(L>=121 && L<160 && lat>=5 && lat<35) return "luzonEast";
+  return "other";
+}
+const aceDoneByWpacRegionYear = {}; // 不依赖 HIST 留存数量，归档裁剪不会漏账
+function wpacEmptyRegions(){ const out={}; for(const r of WPAC_REGIONS) out[r.key]=0; return out; }
+function wpacRegionsForRecord(record,year){
+  const out=wpacEmptyRegions(); if(!record) return out;
+  const stored=record.aceByWpacRegionYear && record.aceByWpacRegionYear[year];
+  if(stored){
+    for(const r of WPAC_REGIONS){ const v=stored[r.key]; if(typeof v==="number" && isFinite(v) && v>0) out[r.key]+=v; }
+    return out;
+  }
+  if(Array.isArray(record.acePoints)) for(const p of record.acePoints){
+    if(!p || +p.year!==+year || typeof p.ace!=="number" || !isFinite(p.ace) || p.ace<=0) continue;
+    const basin = p.basin || (Number.isFinite(p.lon) && Number.isFinite(p.lat) ? basinOf(p.lon,p.lat) : record.basin);
+    if(basin!=="wpac") continue;
+    const key=WPAC_REGIONS.some(r=>r.key===p.wpacRegion) ? p.wpacRegion : (wpacRegionAt(p.lon,p.lat)||"other");
+    out[key]+=p.ace;
+  }
+  let target=null;
+  const by=(record.aceByBasinYear||{})[year];
+  if(by) target=Math.max(0,+by.wpac||0);
+  else if(record.basin==="wpac"){
+    if(record.aceByYear && Object.keys(record.aceByYear).length) target=Math.max(0,+record.aceByYear[year]||0);
+    else if(+(record.genYear||season.year)===+year) target=Math.max(0,+record.ace||0);
+  }
+  if(target!==null){
+    const sum=Object.values(out).reduce((a,b)=>a+b,0);
+    if(target>sum) out.unlocated+=target-sum;
+    else if(sum>target && sum>0) for(const r of WPAC_REGIONS) out[r.key]*=target/sum;
+  }
+  return out;
+}
+function wpacDoneRegions(year){
+  if(aceDoneByWpacRegionYear[year]) return aceDoneByWpacRegionYear[year];
+  const out=wpacEmptyRegions(), target=Math.max(0,+(aceDoneByBasinYear[year]||{}).wpac||0);
+  // 老归档可能无分区字段；只重建当前仍在原总账里的已消散部分，重置后不复活旧账。
+  if(target>0){
+    for(const h of HIST){const m=wpacRegionsForRecord(h,year);for(const r of WPAC_REGIONS) out[r.key]+=m[r.key];}
+    const sum=Object.values(out).reduce((a,b)=>a+b,0);
+    if(target>sum) out.unlocated+=target-sum;
+    else if(sum>target && sum>0) for(const r of WPAC_REGIONS) out[r.key]*=target/sum;
+  }
+  aceDoneByWpacRegionYear[year]=out;
+  return out;
+}
+function archiveWpacRegions(s){
+  const years=new Set([...Object.keys(s.aceByBasinYear||{}),...Object.keys(s.aceByWpacRegionYear||{}),...Object.keys(s.aceByYear||{})]);
+  if(!years.size) years.add(s.genYear||clock.year);
+  for(const year of years){const done=wpacDoneRegions(year),part=wpacRegionsForRecord(s,year);for(const r of WPAC_REGIONS) done[r.key]+=part[r.key];}
+}
+function wpacRegionTotals(year){
+  year=year===undefined ? season.year : +year;
+  const raw=wpacEmptyRegions();
+  const done=wpacDoneRegions(year);
+  for(const r of WPAC_REGIONS) raw[r.key]+=Math.max(0,+done[r.key]||0);
+  for(const s of storms){ if(s.dead) continue; const m=wpacRegionsForRecord(s,year); for(const r of WPAC_REGIONS) raw[r.key]+=m[r.key]; }
+  // 当前年以既有 basinAce 为权威；缺位置的旧账只列未分区，不猜整个生命史位置。
+  let total;
+  if(year===season.year) total=basinAce("wpac");
+  else {
+    total=(aceDoneByBasinYear[year]||{}).wpac||0;
+    for(const s of storms){
+      if(s.dead) continue;
+      const by=(s.aceByBasinYear||{})[year];
+      if(by) total+=Math.max(0,+by.wpac||0);
+      else if(s.basin==="wpac"){
+        if(s.aceByYear && Object.keys(s.aceByYear).length) total+=Math.max(0,+s.aceByYear[year]||0);
+        else if(+(s.genYear||season.year)===year) total+=Math.max(0,+s.ace||0);
+      }
+    }
+    total=Math.round(total*100)/100;
+  }
+  const known=Object.values(raw).reduce((a,b)=>a+b,0);
+  if(total>known) raw.unlocated+=total-known;
+  // 最大余数法分配到 0.01，显示的各行之和严格等于原 WPAC（不是再累加一遍）。
+  const sum=Object.values(raw).reduce((a,b)=>a+b,0), cents=Math.max(0,Math.round(total*100));
+  const exact=WPAC_REGIONS.map(r=>sum>0 ? raw[r.key]/sum*cents : 0);
+  const rounded=exact.map(Math.floor); let remain=cents-rounded.reduce((a,b)=>a+b,0);
+  const order=exact.map((v,i)=>({i,f:v-rounded[i]})).sort((a,b)=>b.f-a.f || a.i-b.i);
+  for(let i=0;i<remain;i++) rounded[order[i%order.length].i]++;
+  const regions={}; WPAC_REGIONS.forEach((r,i)=>{regions[r.key]=rounded[i]/100;});
+  return {year,total,regions,raw};
+}
+function updateWpacRegionPanel(){
+  const panel=$("#wpacAcePanel"); if(!panel) return;
+  const show=env.basin==="wpac" || env.basin==="world";
+  panel.hidden=!show; if(!show) return;
+  if(!panel.dataset.initialized){ panel.open=!(document.body.classList.contains("portrait") || H<740 || W<1100); panel.dataset.initialized="1"; }
+  const data=wpacRegionTotals();
+  const total=$("#wpacRegionTotal"); if(total) total.textContent=data.total.toFixed(2);
+  const year=$("#wpacRegionYear"); if(year) year.textContent=data.year;
+  for(const r of WPAC_REGIONS){ const el=$("#wpacAce_"+r.key); if(el) el.textContent=data.regions[r.key].toFixed(2); }
+  const old=$("#wpacAceOldRow"); if(old) old.hidden=data.regions.unlocated<=0;
+}
+
+/* 国际日期变更线：Natural Earth 10m Geographic Lines v5.0.0，公共领域。
+   仅作地图近似显示，不替换气象海盆 180° 分界；基里巴斯折返保留原顺序。 */
+const INTL_DATE_LINE_PATH = [[180,90],[180,75],[183.301,73.113],[186.34,71.242],[188.863,69.558],[191,68],[191,65.5],[185.572,62.7],[180,59.502],[175.076,56.426],[170.0,53.0],[180,48],[180,-2.509],[201.513,-2.509],[201.513,-0.228],[199.36,1.498],[199.36,4.937],[204.471,4.937],[210.0,-9.909],[210.0,-10.5],[210.0,-11.645],[205.434,-11.645],[203.92,-5.842],[190.604,-5.842],[189.007,-9.428],[188.706,-11.057],[188.997,-13.968],[188.763,-14.431],[187.5,-15.0],[187.5,-45.0],[180,-51.005],[180,-90]];
+function intlClipSegment(a,b,box){
+  let u0=0,u1=1;const dx=b[0]-a[0],dy=b[1]-a[1];
+  const p=[-dx,dx,-dy,dy],q=[a[0]-box.left,box.right-a[0],a[1]-box.top,box.bottom-a[1]];
+  for(let i=0;i<4;i++){
+    if(Math.abs(p[i])<1e-12){if(q[i]<0)return null;continue;}
+    const t=q[i]/p[i];if(p[i]<0)u0=Math.max(u0,t);else u1=Math.min(u1,t);
+    if(u0>u1)return null;
+  }
+  return [[a[0]+u0*dx,a[1]+u0*dy],[a[0]+u1*dx,a[1]+u1*dy]];
+}
+function intlDateLineSegments(project,width,height,clip){
+  const box=Object.assign({left:0,top:0,right:width,bottom:height},clip||{}),segments=[];
+  for(let shift=-3;shift<=3;shift++){
+    for(let i=1;i<INTL_DATE_LINE_PATH.length;i++){
+      const pa=INTL_DATE_LINE_PATH[i-1],pb=INTL_DATE_LINE_PATH[i];
+      const a=project(pa[0]+shift*360,pa[1]),b=project(pb[0]+shift*360,pb[1]);
+      if(!a.concat(b).every(Number.isFinite))continue;
+      const line=intlClipSegment(a,b,box);if(line && Math.hypot(line[1][0]-line[0][0],line[1][1]-line[0][1])>0.2)segments.push(line);
+    }
+  }
+  return segments;
+}
+function drawIntlDateLine(c,width,height,project,scale,clip){
+  const segments=intlDateLineSegments(project,width,height,clip);
+  if(!segments.length)return;
+  const s=scale||1,box=Object.assign({left:0,top:0,right:width,bottom:height},clip||{});
+  c.save();c.strokeStyle="rgba(255,196,96,.92)";c.lineWidth=Math.max(1,1.7*s);c.setLineDash([7*s,5*s]);
+  c.beginPath();for(const a of segments){c.moveTo(a[0][0],a[0][1]);c.lineTo(a[1][0],a[1][1]);}c.stroke();c.setLineDash([]);
+  const line=segments.reduce((best,a)=>Math.hypot(a[1][0]-a[0][0],a[1][1]-a[0][1])>Math.hypot(best[1][0]-best[0][0],best[1][1]-best[0][1])?a:best,segments[0]);
+  c.font=(9.5*s).toFixed(1)+"px ui-monospace,Menlo,monospace";c.textAlign="left";
+  const text="国际日期变更线（近似）",tw=c.measureText(text).width;
+  const tx=Math.max(box.left+4*s,Math.min(box.right-tw-4*s,(line[0][0]+line[1][0])/2+5*s));
+  const ty=Math.max(box.top+12*s,Math.min(box.bottom-4*s,(line[0][1]+line[1][1])/2));
+  if(tw+8*s<box.right-box.left){c.fillStyle="rgba(4,10,18,.74)";c.fillRect(tx-2*s,ty-10*s,tw+4*s,12*s);c.fillStyle="rgba(255,214,140,.96)";c.fillText(text,tx,ty);}
+  c.restore();
+}
+
 function resetBasinAce(){
   for(const k of Object.keys(aceDoneByBasin)) delete aceDoneByBasin[k];
   for(const k of Object.keys(aceByBasin)) delete aceByBasin[k];
@@ -13873,6 +14077,7 @@ function resetBasinAce(){
      旧年的数字已封存在年鉴快照里，不受影响。 */
   for(const k of Object.keys(aceDoneByBasinYear)) delete aceDoneByBasinYear[k];
   for(const k of Object.keys(aceDoneByYear)) delete aceDoneByYear[k];
+  for(const k of Object.keys(aceDoneByWpacRegionYear)) delete aceDoneByWpacRegionYear[k];
 }
 
 function monthDays(y,m){ return [31,((y%4===0&&y%100!==0)||y%400===0)?29:28,31,30,31,30,31,31,30,31,30,31][m-1]; }
@@ -14226,6 +14431,7 @@ class Storm{
     this.aceByYear = {};
     /* 「自然年 × 洋区」二维分账：跨年台风前一年那段不再算进今年的本洋区 */
     this.aceByBasinYear = {};
+    this.aceByWpacRegionYear = {};  // 仅分海域明细，原总账保持不变
     this.startBasin = this.basin;               // 生成洋区（仅用于显示来源）
     /* 地理位置当前落在哪个洋区（仅作参考显示，<b>不参与</b>编号 / 命名 / ACE 归属；
        归属由生成洋区锁定，见 BASIN_LOCK） */
@@ -17682,12 +17888,23 @@ class Storm{
       const _book = (kv)=>{
         if(kv < 34) return;
         const inc = kv*kv/10000;
+        /* 分海域与真正入账点同源；不改原 ACE 增量、频率或洋区归属。 */
+        const cb = this.basin || "wpac";
+        const region = cb==="wpac" ? (wpacRegionAt(this.lon,this.lat)||"other") : "";
+        if(!this.aceByWpacRegionYear) this.aceByWpacRegionYear={};
+        // 先迁移旧年账（包括没有 acePoints 的旧对象），再加本次增量。
+        const years=new Set([...Object.keys(this.aceByBasinYear||{}),...Object.keys(this.aceByYear||{}),...(this.acePoints||[]).map(p=>p.year)]);
+        if(!years.size) years.add(this.genYear||clock.year);
+        for(const yr of years) if(!this.aceByWpacRegionYear[yr]) this.aceByWpacRegionYear[yr]=wpacRegionsForRecord(this,yr);
         this.ace += inc;
-        /* 入账点：仅保存真正入账时的位置与增量，月度 / 热力图据此回溯 */
+        if(cb==="wpac"){
+          const yr=clock.year;
+          if(!this.aceByWpacRegionYear[yr]) this.aceByWpacRegionYear[yr]=wpacEmptyRegions();
+          this.aceByWpacRegionYear[yr][region]=(this.aceByWpacRegionYear[yr][region]||0)+inc;
+        }
         if(!this.acePoints) this.acePoints = [];
         this.acePoints.push({year:clock.year, month:clock.month, day:clock.day, hour:clock.hour,
-          lon:this.lon, lat:this.lat, ace:inc});
-        const cb = this.basin || "wpac";
+          lon:this.lon, lat:this.lat, ace:inc, basin:cb, wpacRegion:region});
         this.aceByBasin[cb] = (this.aceByBasin[cb]||0) + inc;
         const cy = clock.year;
         if(!this.aceByYear) this.aceByYear = {};
@@ -19159,7 +19376,8 @@ function drawGrid(c){
   for(let lo=l0; lo<=l1; lo+=st){
     const x=X(lo);
     c.beginPath(); c.moveTo(x,0); c.lineTo(x,H); c.stroke();
-    c.fillText(Math.abs(lo).toFixed(0)+"°"+(lo<0?"W":lo>0?"E":""), x+3, H-6);
+    const tick=wrap180(lo);
+    c.fillText(Math.abs(tick).toFixed(0)+"°"+(Math.abs(tick)===180 ? "" : tick<0?"W":tick>0?"E":""), x+3, H-6);
   }
   const a0=Math.ceil(latAt(H)/st)*st, a1=latAt(0);
   for(let la=a0; la<=a1; la+=st){
@@ -20930,13 +21148,14 @@ function drawStaticLayers(){
     if(!offStatic) offStatic = document.createElement("canvas");
     if(offStatic.width!==pw || offStatic.height!==ph){ offStatic.width=pw; offStatic.height=ph; }
     const g = offStatic.getContext("2d");
-    if(!g){ drawBase(ctx); if(layers.grid) drawGrid(ctx); if(layers.coast) drawCoast(ctx); return; }
+    if(!g){ drawBase(ctx); if(layers.grid) drawGrid(ctx); if(layers.coast) drawCoast(ctx); drawIntlDateLine(ctx,W,H,(lon,lat)=>[(lon-lon0())/view.spanLon*W,Y(lat)]); return; }
     g.setTransform(DPR,0,0,DPR,0,0);
     try{ g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; }catch(e){}
     g.clearRect(0,0,W,H);
     drawBase(g);
     if(layers.grid) drawGrid(g);
     if(layers.coast) drawCoast(g);
+    drawIntlDateLine(g,W,H,(lon,lat)=>[(lon-lon0())/view.spanLon*W,Y(lat)]);
     /* 城市静态部分一并烘焙进静态层（不透明地物，属于底图信息）*/
     if(layers.city){ try{ buildCityLayerOn(g); }catch(e){} }
     staticKey = key; staticDirty = false;
@@ -23879,32 +24098,9 @@ function drawSeasonTrack(cv, Y, storms, allList, offMode, heatPoints){
     c.fillStyle = "rgba(150,190,220,.8)"; c.fillText(t, 4, y-F(2));
   }
 
-  /* ---- 国际换日线（180°）：橙色虚线 ----
-     经度原点自动选在最大间隙，跨换日线的太平洋台风（170°E → 170°W）
-     会被<b>连成一片</b>，此时若不标出 180°，读图者无从判断哪一段
-     其实翻过了换日线。现实的换日线在楚科奇半岛、白令海峡与基里巴斯
-     附近是弯折的，这里按气候图惯例画成 180° 直线
-     （弯折量远小于本图的网格精度，不影响读图）。 */
-  {
-    const xd = pxOf(180);
-    if(xd > 0 && xd < W){
-      const yTop = padY*0.30;
-      c.save();
-      c.setLineDash([F(7), F(5)]);
-      c.strokeStyle = "rgba(255,196,96,.92)";
-      c.lineWidth = Math.max(1, F(1.7));
-      c.beginPath(); c.moveTo(xd, yTop); c.lineTo(xd, H-padB); c.stroke();
-      c.restore();
-      c.font = F(9.5).toFixed(1)+"px ui-monospace,Menlo,monospace";
-      c.textAlign = "left";
-      const t = "国际换日线 180°";
-      const tw = c.measureText(t).width;
-      let tx = xd + F(5);
-      if(tx + tw + F(3) > W - F(2)) tx = xd - tw - F(5);
-      c.fillStyle = "rgba(4,10,18,.66)"; c.fillRect(tx-F(2), yTop, tw+F(4), F(12));
-      c.fillStyle = "rgba(255,214,140,.95)"; c.fillText(t, tx, yTop+F(10));
-    }
-  }
+  /* 日期变更线沿真实近似折线走向；气象海盆边界仍为 180°。 */
+  drawIntlDateLine(c,W,H,(lo,la)=>[cx+(lo-lonMid)*Math.PI/180*scale,pyOf(la)],FS,
+    {left:0,top:padY*0.30,right:W,bottom:H-padB});
 
   /* 热力模式沿用同一底图、墨卡托投影和网格，但不画路径。 */
   if(heatPoints){ drawAceHeatLayer(c, W, H, F, pxOf, pyOf, heatPoints, Y); return; }
@@ -24037,7 +24233,7 @@ function drawSeasonTrack(cv, Y, storms, allList, offMode, heatPoints){
     }
     c.fillStyle = "#6f8ba3"; c.font = F10;
     c.fillText("颜色 = 强度（1 分钟平均）· ◇ 生成 · ▫ 登陆 · 形状 = 性质（● 热带 ■ 副热带 ▲ 温带 / 后热带气旋）"
-               + "　·　橙虚线 = 国际换日线（180°）　·　变性后温带段只画前 " + XT_TAIL_MAX + " 点（虚线淡显）",
+               + "　·　橙虚线 = 国际日期变更线（近似）　·　变性后温带段只画前 " + XT_TAIL_MAX + " 点（虚线淡显）",
                F(14), H-F(12));
   }
 
@@ -25259,6 +25455,8 @@ function drawGeoGrid(c, F){
     c.fillStyle="#b8d6ea"; c.fillText(lb, F.padX+3, y-3);
   }
   c.restore();
+  drawIntlDateLine(c,F.W,F.H,(lo,la)=>[F.cx+(lo-F.lon0)*Math.PI/180*F.scale,F.pyOf(la)],F.W/1240,
+    {left:F.padX,top:F.padY-16,right:F.W-F.padX,bottom:F.H-F.padB});
 }
 /* ==================================================================
    环流大小描述（用于信息头）
@@ -30200,6 +30398,8 @@ function drawPeakTrack(h, offMode){
   }
   c.strokeStyle="rgba(130,205,255,.22)"; c.lineWidth=1;
   c.beginPath(); for(const s of gLines){ c.moveTo(s[0],s[1]); c.lineTo(s[2],s[3]); } c.stroke();
+  drawIntlDateLine(c,W,H,(lo,la)=>[pxOf(lo),pyOf(la)],W/1240,
+    {left:0,top:padY,right:W,bottom:H-padB});
   c.strokeStyle="rgba(130,205,255,.45)";
   c.beginPath(); for(const s of gTicks){ c.moveTo(s[0],s[1]); c.lineTo(s[2],s[3]); } c.stroke();
   c.font="9.5px ui-monospace,Menlo,monospace";
@@ -36901,6 +37101,7 @@ function updateUI(){
   }
   set("dAce", basinAce(env.basin).toFixed(2));
   set("dAceAll", totalAce().toFixed(2));
+  updateWpacRegionPanel();
   /* Kt 滑块实时跟随当前风速（拖动中不覆盖） */
   if(!ktDragging && s){
     const kv = Math.round(s.kt);
